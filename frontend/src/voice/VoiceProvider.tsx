@@ -21,7 +21,7 @@ import {
 } from '../lib/api';
 import { useT, SPEECH_LANG_MAP } from '../i18n/I18nProvider';
 import { useData } from '../data/DataProvider';
-import { spokenAmount } from '../lib/format';
+import { buildSpoken } from './speechText';
 import { initialVoiceState, voiceReducer } from './voiceMachine';
 import { useSpeechRecognition } from './useSpeechRecognition';
 import { useSpeechSynthesis } from './useSpeechSynthesis';
@@ -50,18 +50,6 @@ const QUERY_INTENTS: Intent[] = [
 const MAX_TEXT = 300;
 const MAX_FOLLOWUPS = 2;
 const MAX_YESNO_RETRIES = 2;
-
-/** Params whose numeric value is a rupee amount and should use lakh wording. */
-const MONEY_PARAMS = new Set([
-  'amount',
-  'balance',
-  'total',
-  'credit',
-  'collected',
-  'expenses',
-  'credit_given',
-  'net',
-]);
 
 export interface PendingCard {
   request_id: string;
@@ -95,6 +83,7 @@ interface VoiceContextValue {
   speaking: boolean;
   supported: boolean;
   voiceReplies: boolean;
+  lastSpoken: { text: string; lang: string; voiceName: string | null; usedFallback: boolean } | null;
   toggleVoiceReplies: () => void;
   micTap: () => void;
   submitText: (text: string) => void;
@@ -163,7 +152,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   voiceRepliesRef.current = voiceReplies;
   langRef.current = lang;
 
-  const { speak, cancel: cancelSpeech, speaking, voiceNote } =
+  const { speak, cancel: cancelSpeech, speaking, voiceNote, lastSpoken, hasExactVoice } =
     useSpeechSynthesis();
 
   useEffect(() => {
@@ -182,20 +171,18 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   const say = useCallback(
     (key: string, params?: Record<string, string | number>) => {
       if (!voiceRepliesRef.current) return Promise.resolve();
-      let effectiveParams = params;
-      if (params) {
-        effectiveParams = { ...params };
-        for (const moneyKey of MONEY_PARAMS) {
-          const value = effectiveParams[moneyKey];
-          if (typeof value === 'number' && Number.isFinite(value)) {
-            effectiveParams[moneyKey] = spokenAmount(value, langRef.current);
-          }
-        }
+      const currentLang = langRef.current;
+      const text = buildSpoken(t, key, params, currentLang);
+      const speechLang = SPEECH_LANG_MAP[currentLang];
+      // If the device has no Hindi/Marathi voice, offer a Latin-script variant
+      // (currency word transliterated) so the engine does not mangle Devanagari.
+      let latinText: string | undefined;
+      if (currentLang !== 'en' && !hasExactVoice(speechLang)) {
+        latinText = text.replace(/रुपये/g, t('speech.rupees'));
       }
-      const text = t(key, effectiveParams);
-      return speak(text, { lang: SPEECH_LANG_MAP[langRef.current] });
+      return speak(text, { lang: speechLang, latinText });
     },
-    [t, speak],
+    [t, speak, hasExactVoice],
   );
 
   const recognition = useSpeechRecognition({
@@ -694,6 +681,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       speaking,
       supported: recognition.supported,
       voiceReplies,
+      lastSpoken,
       toggleVoiceReplies,
       micTap,
       submitText,
@@ -722,6 +710,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       speaking,
       recognition.supported,
       voiceReplies,
+      lastSpoken,
       toggleVoiceReplies,
       micTap,
       submitText,

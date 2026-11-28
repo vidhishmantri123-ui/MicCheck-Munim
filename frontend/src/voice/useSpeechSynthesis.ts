@@ -2,6 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface SpeakOptions {
   lang: string; // e.g. en-IN, hi-IN, mr-IN
+  /** Optional Latin-script variant, used only when no matching voice exists. */
+  latinText?: string;
+}
+
+export interface LastSpoken {
+  text: string;
+  lang: string;
+  voiceName: string | null;
+  usedFallback: boolean;
 }
 
 export interface SpeechSynthesisHandle {
@@ -10,6 +19,10 @@ export interface SpeechSynthesisHandle {
   speaking: boolean;
   /** i18n key for a fallback note, or null when the exact voice was used. */
   voiceNote: string | null;
+  /** Info about the last utterance, for the ?debug=1 overlay. */
+  lastSpoken: LastSpoken | null;
+  /** True when an exact voice for the language is installed. */
+  hasExactVoice: (lang: string) => boolean;
 }
 
 function synth(): SpeechSynthesis | null {
@@ -92,6 +105,7 @@ export function useSpeechSynthesis(): SpeechSynthesisHandle {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [speaking, setSpeaking] = useState(false);
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  const [lastSpoken, setLastSpoken] = useState<LastSpoken | null>(null);
   const resolverRef = useRef<(() => void) | null>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
@@ -103,6 +117,14 @@ export function useSpeechSynthesis(): SpeechSynthesisHandle {
     s.addEventListener('voiceschanged', load);
     return () => s.removeEventListener('voiceschanged', load);
   }, []);
+
+  const hasExactVoice = useCallback(
+    (lang: string) => {
+      const target = lang.toLowerCase();
+      return voices.some((v) => v.lang.toLowerCase() === target);
+    },
+    [voices],
+  );
 
   const settle = useCallback(() => {
     setSpeaking(false);
@@ -125,14 +147,35 @@ export function useSpeechSynthesis(): SpeechSynthesisHandle {
         return Promise.resolve();
       }
       const { voice, fallback } = pickVoice(voices, options.lang);
-      setVoiceNote(fallback && options.lang.startsWith('mr')
-        ? 'voice.fallbackNote'
-        : null);
+      // Decide what to actually speak: if the text is Devanagari but no matching
+      // voice exists, prefer a Latin-script variant with an English voice so the
+      // engine does not mangle Devanagari.
+      const useLatin =
+        !!options.latinText &&
+        fallback &&
+        !options.lang.toLowerCase().startsWith('en');
+      const spokenText = useLatin ? options.latinText! : text;
+      const spokenLang = useLatin
+        ? 'en-IN'
+        : voice
+          ? voice.lang
+          : options.lang;
+      setVoiceNote(
+        fallback && options.lang.startsWith('mr') && !useLatin
+          ? 'voice.fallbackNote'
+          : null,
+      );
+      setLastSpoken({
+        text: spokenText,
+        lang: spokenLang,
+        voiceName: voice?.name ?? null,
+        usedFallback: useLatin || fallback,
+      });
 
       return new Promise<void>((resolve) => {
         resolverRef.current = resolve;
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = options.lang;
+        const utter = new SpeechSynthesisUtterance(spokenText);
+        utter.lang = spokenLang;
         utter.rate = speechRate;
         if (voice) utter.voice = voice;
         utter.onend = settle;
@@ -152,5 +195,5 @@ export function useSpeechSynthesis(): SpeechSynthesisHandle {
     };
   }, []);
 
-  return { speak, cancel, speaking, voiceNote };
+  return { speak, cancel, speaking, voiceNote, lastSpoken, hasExactVoice };
 }

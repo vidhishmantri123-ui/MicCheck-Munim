@@ -13,6 +13,7 @@ import { useT, SPEECH_LANG_MAP } from '../i18n/I18nProvider';
 import { useActivity, useSummaryToday } from '../data/DataProvider';
 import { useSpeechSynthesis } from '../voice/useSpeechSynthesis';
 import { useVoice } from '../voice/VoiceProvider';
+import { buildSpoken } from '../voice/speechText';
 import { formatINR } from '../lib/format';
 import { activityText } from '../lib/activityText';
 import { isTodayIST, istTimeLabel } from '../lib/time';
@@ -53,12 +54,17 @@ export function Today() {
 
   const readSummary = () => {
     if (!s) return;
-    const sentence = t('today.summarySentence', {
-      credit: formatINR(s.credit_given),
-      collected: formatINR(s.collected),
-      expenses: formatINR(s.expenses),
-      net: formatINR(s.net),
-    });
+    const sentence = buildSpoken(
+      t,
+      'today.summarySentence',
+      {
+        credit: s.credit_given,
+        collected: s.collected,
+        expenses: s.expenses,
+        net: s.net,
+      },
+      lang,
+    );
     void speak(sentence, { lang: SPEECH_LANG_MAP[lang] });
   };
 

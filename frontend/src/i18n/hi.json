@@ -112,6 +112,8 @@
   "voice.network": "आवाज़ पहचान के लिए नेटवर्क कनेक्शन चाहिए।",
   "voice.langNotSupported": "यह भाषा आवाज़ के लिए समर्थित नहीं है। हिंदी पर जाएँ?",
 
+  "speech.rupees": "rupaye",
+
   "warning.overpaid": "नोट: यह बकाया से ज़्यादा है, इसलिए खाता अब एडवांस में है।",
   "warning.stock_clamped": "नोट: केवल {shortfall} {unit} उपलब्ध थे, इसलिए स्टॉक अब शून्य है।",
   "warning.unit_mismatch": "नोट: इकाई चीज़ की सामान्य इकाई से अलग है।",

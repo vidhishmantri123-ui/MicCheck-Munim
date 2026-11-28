@@ -7,20 +7,20 @@ import {
   Receipt,
 } from 'lucide-react';
 import { getActivity, type ActivityItem } from '../lib/api';
-import { useT } from '../i18n/I18nProvider';
+import { useT, type TranslateFn } from '../i18n/I18nProvider';
 import { useVoice } from '../voice/VoiceProvider';
 import { activityText } from '../lib/activityText';
 
-function relativeTime(iso: string): string {
+function relativeTime(iso: string, t: TranslateFn): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return '';
   const diffSec = Math.round((Date.now() - then) / 1000);
-  if (diffSec < 60) return 'just now';
+  if (diffSec < 60) return t('activity.time.justNow');
   const mins = Math.round(diffSec / 60);
-  if (mins < 60) return `${mins}m`;
+  if (mins < 60) return t('activity.time.minutes', { n: mins });
   const hrs = Math.round(mins / 60);
-  if (hrs < 24) return `${hrs}h`;
-  return `${Math.round(hrs / 24)}d`;
+  if (hrs < 24) return t('activity.time.hours', { n: hrs });
+  return t('activity.time.days', { n: Math.round(hrs / 24) });
 }
 
 const ICONS: Record<string, { Icon: typeof Receipt; cls: string }> = {
@@ -88,7 +88,7 @@ export function ActivityFeed() {
                   {text}
                 </span>
                 <span className="shrink-0 text-xs text-muted">
-                  {relativeTime(item.created_at)}
+                  {relativeTime(item.created_at, t)}
                 </span>
               </li>
             );

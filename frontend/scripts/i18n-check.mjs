@@ -91,6 +91,8 @@ for (const key of enKeys) {
   for (const lang of ['hi', 'mr']) {
     let val = stripPlaceholders(dicts[lang][key] ?? '');
     for (const tok of ALLOWED_LATIN) val = val.split(tok).join('');
+    // Latin transliteration keys (speech.*) are allowed to be Latin-only.
+    if (key.startsWith('speech.')) continue;
     // Remove digits, punctuation and symbols; keep letters (Latin + Devanagari).
     const lettersOnly = val.replace(/[^\p{L}]/gu, '');
     // Pure structural templates (no letters left) are exempt.
@@ -98,6 +100,47 @@ for (const key of enKeys) {
     // If only Latin letters remain (no Devanagari), it's a violation.
     if (!hasDevanagari(lettersOnly)) {
       problems.push(`${lang}.json "${key}" has no Devanagari characters`);
+    }
+  }
+}
+
+// 3. Spoken strings must differ between hi and mr (Marathi != Hindi).
+const SPOKEN_PREFIXES = ['confirm.', 'commit.', 'query.', 'ask.', 'speech.'];
+function isSpokenKey(key) {
+  return (
+    SPOKEN_PREFIXES.some((p) => key.startsWith(p)) ||
+    key === 'today.summarySentence'
+  );
+}
+for (const key of enKeys) {
+  if (!isSpokenKey(key)) continue;
+  if (key.startsWith('speech.')) continue; // Latin transliteration, same by design
+  const hi = String(dicts.hi[key] ?? '');
+  const mr = String(dicts.mr[key] ?? '');
+  // Skip very short shared words (e.g. "आज" today) that are genuinely identical.
+  if (hi.length < 6 || mr.length < 6) continue;
+  if (hi && mr && hi === mr) {
+    problems.push(
+      `hi.json and mr.json are identical for spoken key "${key}" (Marathi must differ from Hindi)`,
+    );
+  }
+}
+
+// 4. hi/mr values must not be identical to the English source (allowlist excepted).
+function lettersBeyondAllowlist(str) {
+  let s = String(str);
+  for (const tok of ALLOWED_LATIN) s = s.split(tok).join('');
+  s = stripPlaceholders(s);
+  return s.replace(/[^\p{L}]/gu, '');
+}
+for (const key of enKeys) {
+  const en = String(dicts.en[key] ?? '');
+  if (lettersBeyondAllowlist(en) === '') continue; // pure symbol/unit/number
+  for (const lang of ['hi', 'mr']) {
+    if (String(dicts[lang][key] ?? '') === en) {
+      problems.push(
+        `${lang}.json "${key}" is identical to the English source (untranslated)`,
+      );
     }
   }
 }

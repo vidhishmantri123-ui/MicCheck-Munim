@@ -112,6 +112,8 @@
   "voice.network": "Speech recognition needs a network connection.",
   "voice.langNotSupported": "This language isn't supported for speech. Switch to Hindi?",
 
+  "speech.rupees": "rupees",
+
   "warning.overpaid": "Note: this is more than they owed, so the account is now in advance.",
   "warning.stock_clamped": "Note: only {shortfall} {unit} were available, so stock is now zero.",
   "warning.unit_mismatch": "Note: the unit differs from the item's usual unit.",

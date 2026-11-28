@@ -7,7 +7,6 @@
   "status.connected": "जोडले",
   "status.offline": "ऑफलाइन",
   "lang.label": "भाषा निवडा",
-
   "common.search": "शोधा",
   "common.clearSearch": "शोध साफ करा",
   "common.retry": "पुन्हा प्रयत्न करा",
@@ -16,7 +15,6 @@
   "common.noMatch": "जुळणी सापडली नाही",
   "time.today": "आज",
   "time.yesterday": "काल",
-
   "ledger.totalOutstanding": "एकूण बाकी",
   "ledger.customers": "ग्राहक",
   "ledger.owes": "बाकी",
@@ -27,7 +25,6 @@
   "ledger.micHint": "म्हणा: \"शर्मा चे किती बाकी आहे?\"",
   "ledger.emptyTitle": "अद्याप ग्राहक नाहीत",
   "ledger.emptyText": "तुम्ही आवाजाने नोंदवलेले उधार आणि परतफेड येथे दिसतील.",
-
   "today.creditGiven": "उधार दिले",
   "today.collected": "वसुली",
   "today.expenses": "खर्च",
@@ -42,7 +39,6 @@
   "today.emptyText": "माइक दाबा आणि म्हणा \"शर्मा जी ला 200 उधार\".",
   "today.micHint": "नोंद जोडण्यासाठी माइक दाबा",
   "today.summarySentence": "आज तुम्ही {credit} रुपये उधार दिले, {collected} रुपये वसुली केली आणि {expenses} रुपये खर्च केले. निव्वळ {net} रुपये.",
-
   "stock.summary": "{n} वस्तू, {m} साठा कमी",
   "stock.low": "कमी",
   "stock.lowFilter": "कमी साठा",
@@ -50,7 +46,6 @@
   "stock.emptyTitle": "अद्याप साठा नाही",
   "stock.emptyText": "आवाजाने साठा जोडा, जसे \"कणीक 10 किलो आले\".",
   "stock.micHint": "साठा जोडण्यासाठी माइक दाबा",
-
   "home.greeting": "नमस्कार! तुमची दुकान सांभाळण्यासाठी तयार.",
   "home.tapToSpeak": "बोलण्यासाठी दाबा",
   "home.placeholder": "वापरून पहा: \"शर्मा जी ला 200 रुपये उधार\"",
@@ -61,7 +56,6 @@
   "home.emptyActivity": "अद्याप कोणतीही नोंद नाही. आवाजाच्या नोंदी येथे दिसतील.",
   "home.micAria": "आवाज इनपुट सुरू करा",
   "home.examples": "असे बोला",
-
   "state.idle": "तयार",
   "state.listening": "ऐकत आहे",
   "state.parsing": "समजून घेत आहे",
@@ -71,15 +65,11 @@
   "state.answering": "हे उत्तर आहे",
   "state.error": "काहीतरी चूक झाली",
   "listening.label": "ऐकत आहे…",
-
   "you.said": "तुम्ही म्हणालात",
-
   "confirm.title": "कृपया खात्री करा",
-  "confirm.yes": "होय",
   "confirm.no": "नाही",
   "confirm.today": "आज",
   "confirm.dismissed": "ठीक आहे, पुन्हा बोला.",
-
   "ask.customer": "कोणाचे खाते?",
   "ask.amount": "किती पैसे?",
   "ask.item": "कोणती वस्तू?",
@@ -87,17 +77,13 @@
   "ask.whichOne": "कोणती निवडा?",
   "ask.retryYesNo": "कृपया होय किंवा नाही म्हणा",
   "ask.giveUp": "माफ करा, समजले नाही. असे बोला:",
-
   "unknown.title": "मला समजले नाही",
   "unknown.body": "यापैकी एक वापरून पहा:",
-
   "error.network": "जतन करता आले नाही, पुन्हा प्रयत्न करा",
   "error.generic": "काहीतरी चूक झाली. कृपया पुन्हा प्रयत्न करा.",
   "error.retry": "पुन्हा प्रयत्न",
   "error.oversize": "हे थोडे लांब आहे — मी पहिली 300 अक्षरे पाठवली.",
-
   "notice.replaced": "मागील नोंद बदलली",
-
   "voice.unsupported": "आवाज Chrome किंवा Edge मध्ये चालतो. तुम्ही खाली टाइप करू शकता.",
   "voice.dismiss": "बंद करा",
   "voice.replies": "आवाज उत्तरे",
@@ -111,11 +97,9 @@
   "voice.noSpeech": "मला काही ऐकू आले नाही. माइक दाबा आणि पुन्हा प्रयत्न करा.",
   "voice.network": "आवाज ओळखीसाठी नेटवर्क कनेक्शन आवश्यक आहे.",
   "voice.langNotSupported": "ही भाषा आवाजासाठी समर्थित नाही. हिंदी वर जायचे?",
-
   "warning.overpaid": "नोंद: हे बाकीपेक्षा जास्त आहे, त्यामुळे खाते आता आगाऊ आहे.",
   "warning.stock_clamped": "नोंद: फक्त {shortfall} {unit} उपलब्ध होते, त्यामुळे साठा आता शून्य आहे.",
   "warning.unit_mismatch": "नोंद: एकक वस्तूच्या नेहमीच्या एककापेक्षा वेगळे आहे.",
-
   "unit.kg": "किलो",
   "unit.g": "ग्राम",
   "unit.l": "लिटर",
@@ -124,7 +108,6 @@
   "unit.unit": "युनिट",
   "unit.dozen": "दर्जन",
   "unit.box": "डबे",
-
   "activity.title": "अलीकडील हालचाली",
   "activity.empty": "अद्याप कोणतीही नोंद नाही. आवाजाच्या नोंदी येथे दिसतील.",
   "activity.kind.udhaar": "उधार",
@@ -141,19 +124,16 @@
   "activity.time.minutes": "{n} मिनिटांपूर्वी",
   "activity.time.hours": "{n} तासांपूर्वी",
   "activity.time.days": "{n} दिवसांपूर्वी",
-
   "fake.title": "फेक आवाज (चाचणी)",
   "fake.placeholder": "काय बोलायचेय ते टाइप करा…",
   "fake.say": "बोला",
   "fake.transitions": "स्थिती बदल",
   "debug.parse": "शेवटचा पार्स JSON",
-
   "confirm.udhaar": "{name} यांना {amount} रुपये उधार, बरोबर आहे का?",
   "confirm.repayment": "{name} यांनी {amount} रुपये दिले, बरोबर आहे का?",
   "confirm.expense": "खर्च: {label}, {amount} रुपये, बरोबर आहे का?",
   "confirm.stock_in": "{item} {quantity} {unit} आले, बरोबर आहे का?",
   "confirm.stock_out": "{item} {quantity} {unit} गेले, बरोबर आहे का?",
-
   "commit.udhaar.done": "जतन झाले. {name} यांचे एकूण बाकी {balance} रुपये आहे.",
   "commit.repayment.done": "जतन झाले. {name} यांचे एकूण बाकी {balance} रुपये आहे.",
   "commit.repayment.done.clear": "सर्व हिशोब सुटला, {name} यांचे काही बाकी नाही.",
@@ -161,12 +141,52 @@
   "commit.stock_in.done": "{item} चे {quantity} {unit} जोडले. साठा आता {stock} {unit}.",
   "commit.stock_out.done": "{item} चे {quantity} {unit} काढले. साठा आता {stock} {unit}.",
   "commit.unknown": "झाले.",
-
   "query.balance": "{name} यांचे {balance} रुपये बाकी आहे.",
   "query.balance.unknown": "{name} यांचे कोणतेही खाते नाही.",
   "query.summary": "आज: {credit_given} उधार दिले, {collected} वसुली, {expenses} खर्चावर खर्च झाला.",
   "query.stock.item": "{item}: साठ्यात {quantity} {unit} आहे.",
   "query.stock.unknown": "{item} ची साठा माहिती नाही.",
   "query.stock.low": "{count} वस्तूंचा साठा कमी आहे.",
-  "query.outstanding": "एकूण बाकी {total} रुपये आहे, {count} ग्राहकांचे."
+  "query.outstanding": "एकूण बाकी {total} रुपये आहे, {count} ग्राहकांचे.",
+  "error.timeout": "दुकानच्या सर्व्हरने उत्तर देण्यास खूप वेळ घेतला. कृपया पुन्हा प्रयत्न करा.",
+  "error.offline": "तुम्ही आत्ता ऑफलाइन आहात. पुन्हा जोडा आणि प्रयत्न करा.",
+  "error.server": "दुकानच्या सर्व्हरमध्ये अडचण आली. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.",
+  "error.boundaryTitle": "काहीतरी चूक झाली",
+  "error.boundaryBody": "ॲपमध्ये अनपेक्षित चूक झाली. पुढे जाण्यासाठी पुन्हा लोड करा.",
+  "error.reload": "ॲप पुन्हा लोड करा",
+  "settings.openAria": "सेटिंग्ज उघडा",
+  "settings.title": "सेटिंग्ज",
+  "settings.language": "भाषा",
+  "settings.voiceReplies": "आवाज उत्तरे",
+  "settings.speed": "बोलण्याचा वेग",
+  "settings.resetDemo": "डेमो डेटा रीसेट करा",
+  "settings.resetTitle": "सर्व डेटा रीसेट करायचा?",
+  "settings.resetWarning": "यामुळे प्रत्येक ग्राहक, वस्तू आणि नोंद कायमची हटेल. हे परत आणता येणार नाही.",
+  "settings.resetConfirm": "होय, सर्व रीसेट करा",
+  "settings.cancel": "रद्द करा",
+  "settings.about": "बद्दल",
+  "settings.version": "आवृत्ती {version}",
+  "settings.github": "GitHub वर पहा",
+  "settings.voiceCheck": "आवाज तपासणी",
+  "settings.voiceCheckTitle": "आवाज तपासणी",
+  "settings.recognition": "आवाज ओळख",
+  "settings.ttsVoices": "या डिव्हाइसवर बोलणारे आवाज",
+  "settings.mrVoice": "मराठी आवाज",
+  "settings.playTest": "एक चाचणी वाक्य चालवा",
+  "settings.available": "उपलब्ध",
+  "settings.notAvailable": "उपलब्ध नाही",
+  "settings.usingFallback": "सापडला नाही, त्याऐवजी हिंदी आवाज वापरत आहोत",
+  "settings.usingExact": "{lang} आवाज वापरत आहोत",
+  "settings.noTts": "या डिव्हाइसवर कोणतेही बोलणारे आवाज सापडले नाहीत.",
+  "settings.close": "बंद करा",
+  "settings.resetDone": "सर्व डेटा रीसेट झाला.",
+  "settings.demoLoaded": "डेमो दुकान लोड झाले.",
+  "settings.loadFailed": "दुकानच्या सर्व्हरशी संपर्क होऊ शकला नाही. कृपया पुन्हा प्रयत्न करा.",
+  "coach.aria": "सुरुवात कशी करावी",
+  "coach.title": "3 पायऱ्यांत तुमची पहिली नोंद",
+  "coach.step1": "माइक दाबा",
+  "coach.step2": "काय झाले ते सांगा, जसे \"शर्मा जी ला 200 रुपये उधार\"",
+  "coach.step3": "होय म्हणून खात्री करा",
+  "coach.dismiss": "समजले",
+  "confirm.yes": "होय"
 }

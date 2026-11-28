@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Send, Volume2, VolumeX } from 'lucide-react';
 import { useT } from '../i18n/I18nProvider';
 import { useVoice } from '../voice/VoiceProvider';
@@ -9,6 +9,17 @@ import { ConfirmationCard } from './ConfirmationCard';
 import { AnswerCard } from './AnswerCard';
 import { ExamplePhrases } from './ExamplePhrases';
 import { VoiceBanner } from './VoiceBanner';
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return (
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT' ||
+    target.isContentEditable
+  );
+}
 
 export function VoiceConsole() {
   const { t } = useT();
@@ -24,6 +35,8 @@ export function VoiceConsole() {
     submitText,
     selectCandidate,
     retryCommit,
+    micTap,
+    cancel,
   } = useVoice();
   const [draft, setDraft] = useState('');
 
@@ -33,6 +46,23 @@ export function VoiceConsole() {
     submitText(value);
     setDraft('');
   };
+
+  // Global keyboard shortcuts: Space toggles the mic, Escape cancels the flow.
+  // Enter inside the text field is handled by the input itself.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        cancel();
+        return;
+      }
+      if (e.code === 'Space' && !isTypingTarget(e.target)) {
+        e.preventDefault();
+        micTap();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [cancel, micTap]);
 
   return (
     <div className="flex flex-col items-center gap-4">

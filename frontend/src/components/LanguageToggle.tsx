@@ -23,7 +23,7 @@ export function LanguageToggle() {
             type="button"
             aria-pressed={active}
             onClick={() => setLang(option.code)}
-            className={`min-h-[36px] min-w-[40px] px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+            className={`min-h-[44px] min-w-[44px] px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
               active
                 ? 'bg-primary text-white shadow-sm'
                 : 'text-muted hover:text-ink hover:bg-white/60'

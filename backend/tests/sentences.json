@@ -47,5 +47,11 @@
 
   {"text": "hello", "expected_intent": "unknown"},
   {"text": "ok", "expected_intent": "unknown"},
-  {"text": "theek hai", "expected_intent": "unknown"}
+  {"text": "theek hai", "expected_intent": "unknown"},
+
+  {"text": "Sharma ji ko 500 rupaye udhaar", "expected_intent": "udhaar", "expected_params": {"amount": 500}},
+  {"text": "Ramesh ne 500 rupaye wapas kiye", "expected_intent": "repayment", "expected_params": {"amount": 500}},
+  {"text": "bijli ka bill 300 rupaye", "expected_intent": "expense", "expected_params": {"amount": 300}},
+  {"text": "10 kilo atta aaya", "expected_intent": "stock_in", "expected_params": {"amount": 10}},
+  {"text": "aaj ka hisaab", "expected_intent": "query_summary"}
 ]

@@ -21,4 +21,10 @@ STOPWORDS: frozenset[str] = frozenset({
     # Marathi
     "che", "chi", "cha", "la", "na", "ani", "va",
     "ahe", "aahe", "hote", "hota",
+    # Action verbs / connectives that should never be part of a name or label
+    # (Hinglish). Keeps "Ramesh ne 500 rupaye diye" -> customer "ramesh".
+    "diye", "diya", "diiye", "wapas", "wapsi", "kiye", "kiya", "kiye",
+    "chukaye", "chukaya", "bheja", "bheji", "bhejo", "mila", "milay",
+    "aaya", "aaye", "gaya", "gaye", "becha", "bechi", "nikla", "nikli",
+    "liya", "liye", "dena", "lena",
 })

@@ -4,6 +4,7 @@ import { BottomTabBar } from './BottomTabBar';
 import { FakeVoicePanel } from './FakeVoicePanel';
 import { LanguageToggle } from './LanguageToggle';
 import { OfflineBanner } from './OfflineBanner';
+import { SettingsButton } from './SettingsDialog';
 import { Sidebar } from './Sidebar';
 import { StatusDot } from './StatusDot';
 
@@ -21,7 +22,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
           <StatusDot />
         </div>
-        <LanguageToggle />
+        <div className="flex items-center gap-1">
+          <LanguageToggle />
+          <SettingsButton />
+        </div>
       </header>
 
       <main className="flex-1 pb-24 md:pb-8">

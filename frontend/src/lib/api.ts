@@ -1,59 +1,148 @@
+export type ApiErrorCode = 'timeout' | 'offline' | 'server' | 'network' | 'http';
+
 export class ApiError extends Error {
   readonly status: number;
   readonly body: unknown;
+  readonly code: ApiErrorCode;
 
-  constructor(message: string, status: number, body?: unknown) {
+  constructor(
+    message: string,
+    status: number,
+    body?: unknown,
+    code: ApiErrorCode = 'http',
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.body = body;
+    this.code = code;
   }
 }
 
 const API_BASE = '/api';
+const REQUEST_TIMEOUT_MS = 8000;
+
+/** Map an ApiError code to an i18n key for user-facing messages. */
+export function errorKey(err: unknown): string {
+  if (err instanceof ApiError) {
+    switch (err.code) {
+      case 'timeout':
+        return 'error.timeout';
+      case 'offline':
+        return 'error.offline';
+      case 'server':
+        return 'error.server';
+      case 'network':
+        return 'error.network';
+      default:
+        return 'error.generic';
+    }
+  }
+  return 'error.generic';
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}
 
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const method = (options.method ?? 'GET').toUpperCase();
   const headers = new Headers(options.headers);
   if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
-  const response = await fetch(`${API_BASE}${normalizedPath}`, {
-    ...options,
-    headers,
-  });
+  const maxAttempts = method === 'GET' ? 2 : 1;
+  let lastError: unknown;
 
-  const text = await response.text();
-  let parsed: unknown = null;
-  if (text) {
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    // Per-attempt timeout, linked to any caller-provided signal.
+    const controller = new AbortController();
+    const external = options.signal ?? undefined;
+    const onExternalAbort = () => controller.abort();
+    if (external) {
+      if (external.aborted) controller.abort();
+      else external.addEventListener('abort', onExternalAbort);
+    }
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
     try {
-      parsed = JSON.parse(text);
-    } catch {
-      parsed = text;
+      const response = await fetch(`${API_BASE}${normalizedPath}`, {
+        ...options,
+        method,
+        headers,
+        signal: controller.signal,
+      });
+
+      const text = await response.text();
+      let parsed: unknown = null;
+      if (text) {
+        try {
+          parsed = JSON.parse(text);
+        } catch {
+          parsed = text;
+        }
+      }
+
+      if (!response.ok) {
+        const errBody =
+          typeof parsed === 'object' && parsed !== null && 'error' in parsed
+            ? (parsed as { error: { message?: string } }).error
+            : undefined;
+        const message =
+          errBody?.message ??
+          (typeof parsed === 'object' &&
+          parsed !== null &&
+          'detail' in parsed &&
+          typeof (parsed as { detail: unknown }).detail === 'string'
+            ? (parsed as { detail: string }).detail
+            : `Request failed with status ${response.status}`);
+        const code: ApiErrorCode =
+          response.status >= 500 ? 'server' : 'http';
+        // Retry server errors once on GET.
+        if (code === 'server' && attempt + 1 < maxAttempts) {
+          lastError = new ApiError(message, response.status, parsed, code);
+          await sleep(300);
+          continue;
+        }
+        throw new ApiError(message, response.status, parsed, code);
+      }
+
+      return parsed as T;
+    } catch (err) {
+      // Caller-initiated abort (e.g. superseded request) must propagate as-is.
+      if (external?.aborted) throw err;
+      const code: ApiErrorCode =
+        err instanceof ApiError
+          ? err.code
+          : controller.signal.aborted
+            ? 'timeout'
+            : typeof navigator !== 'undefined' && !navigator.onLine
+              ? 'offline'
+              : 'network';
+      const wrapped =
+        err instanceof ApiError
+          ? err
+          : new ApiError((err as Error).message ?? 'Request failed', 0, undefined, code);
+      if (attempt + 1 < maxAttempts && code !== 'offline') {
+        lastError = wrapped;
+        await sleep(300);
+        continue;
+      }
+      throw wrapped;
+    } finally {
+      clearTimeout(timer);
+      if (external) external.removeEventListener('abort', onExternalAbort);
     }
   }
 
-  if (!response.ok) {
-    const errBody =
-      typeof parsed === 'object' && parsed !== null && 'error' in parsed
-        ? (parsed as { error: { message?: string } }).error
-        : undefined;
-    const message =
-      errBody?.message ??
-      (typeof parsed === 'object' &&
-      parsed !== null &&
-      'detail' in parsed &&
-      typeof (parsed as { detail: unknown }).detail === 'string'
-        ? (parsed as { detail: string }).detail
-        : `Request failed with status ${response.status}`);
-    throw new ApiError(message, response.status, parsed);
-  }
-
-  return parsed as T;
+  throw lastError instanceof Error
+    ? lastError
+    : new ApiError('Request failed', 0, undefined, 'network');
 }
 
 /* ------------------------------------------------------------------ */
@@ -220,4 +309,8 @@ export function seed(replace = false, signal?: AbortSignal): Promise<{ ok: boole
     method: 'POST',
     signal,
   });
+}
+
+export function reset(signal?: AbortSignal): Promise<{ ok: boolean }> {
+  return apiFetch<{ ok: boolean }>('/reset', { method: 'POST', signal });
 }

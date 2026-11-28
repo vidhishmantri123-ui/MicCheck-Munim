@@ -1,0 +1,33 @@
+{
+  "name": "Munim — Voice Ledger",
+  "short_name": "Munim",
+  "description": "A keyless, offline, rules-based voice ledger for your shop.",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "theme_color": "#16A34A",
+  "background_color": "#ffffff",
+  "display": "standalone",
+  "orientation": "portrait",
+  "start_url": "/",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

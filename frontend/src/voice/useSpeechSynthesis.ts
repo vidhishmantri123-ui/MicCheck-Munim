@@ -19,6 +19,38 @@ function synth(): SpeechSynthesis | null {
   return window.speechSynthesis;
 }
 
+const RATE_KEY = 'munim.speechRate';
+const DEFAULT_RATE = 0.95;
+const MIN_RATE = 0.8;
+const MAX_RATE = 1.2;
+
+export function clampRate(rate: number): number {
+  if (!Number.isFinite(rate)) return DEFAULT_RATE;
+  return Math.min(MAX_RATE, Math.max(MIN_RATE, rate));
+}
+
+export function getSpeechRate(): number {
+  try {
+    const saved = localStorage.getItem(RATE_KEY);
+    if (saved != null) return clampRate(parseFloat(saved));
+  } catch {
+    /* ignore */
+  }
+  return DEFAULT_RATE;
+}
+
+export function setSpeechRate(rate: number): void {
+  const clamped = clampRate(rate);
+  speechRate = clamped;
+  try {
+    localStorage.setItem(RATE_KEY, String(clamped));
+  } catch {
+    /* ignore */
+  }
+}
+
+let speechRate = getSpeechRate();
+
 /** Pick the best voice for a target language, with Marathi→Hindi fallback. */
 export function pickVoice(
   voices: SpeechSynthesisVoice[],
@@ -101,7 +133,7 @@ export function useSpeechSynthesis(): SpeechSynthesisHandle {
         resolverRef.current = resolve;
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = options.lang;
-        utter.rate = 0.95;
+        utter.rate = speechRate;
         if (voice) utter.voice = voice;
         utter.onend = settle;
         utter.onerror = settle;

@@ -1,4 +1,4 @@
-import { Check, X } from 'lucide-react';
+import { Check, Loader2, X } from 'lucide-react';
 import { useT } from '../i18n/I18nProvider';
 import { useVoice } from '../voice/VoiceProvider';
 import { formatINR } from '../lib/format';
@@ -54,16 +54,18 @@ export function ConfirmationCard() {
       </div>
 
       {title && (
-        <p className="text-lg font-semibold text-ink leading-snug">{title}</p>
+        <p className="text-lg font-semibold text-ink leading-snug break-words">
+          {title}
+        </p>
       )}
 
       <div className="mt-1 mb-4">
         {isStock ? (
-          <p className="text-3xl font-bold text-ink">
+          <p className="text-3xl font-bold text-ink break-words tabular-nums">
             {p.quantity} {t(`unit.${p.unit ?? 'unit'}`)}
           </p>
         ) : (
-          <p className="text-3xl font-bold text-ink">
+          <p className="text-3xl font-bold text-ink break-words tabular-nums">
             {formatINR(Number(p.amount ?? 0))}
           </p>
         )}
@@ -83,9 +85,14 @@ export function ConfirmationCard() {
           type="button"
           onClick={confirmYes}
           disabled={busy}
+          aria-busy={busy}
           className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-white font-semibold hover:bg-primary-dark disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
-          <Check size={18} aria-hidden="true" />
+          {busy ? (
+            <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+          ) : (
+            <Check size={18} aria-hidden="true" />
+          )}
           {t('confirm.yes')}
         </button>
       </div>

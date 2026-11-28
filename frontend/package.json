@@ -8,7 +8,11 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "i18n:check": "node scripts/i18n-check.mjs",
+    "i18n:review": "node scripts/gen-translation-review.mjs",
+    "icons": "node scripts/gen-icons.mjs",
+    "lint": "eslint \"src/**/*.{ts,tsx}\""
   },
   "dependencies": {
     "@fontsource/inter": "5.1.1",
@@ -25,8 +29,14 @@
     "@testing-library/user-event": "14.5.2",
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
+    "@typescript-eslint/eslint-plugin": "^7.18.0",
+    "@typescript-eslint/parser": "^7.18.0",
     "@vitejs/plugin-react": "4.3.4",
     "autoprefixer": "10.4.20",
+    "eslint": "^8.57.0",
+    "eslint-plugin-react": "^7.37.2",
+    "eslint-plugin-react-hooks": "^4.6.2",
+    "globals": "^15.13.0",
     "jsdom": "25.0.1",
     "postcss": "8.4.49",
     "tailwindcss": "3.4.17",

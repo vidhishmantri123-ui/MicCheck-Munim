@@ -2,7 +2,9 @@ import { NavLink } from 'react-router-dom';
 import { BookOpen, CalendarDays, Home, Package } from 'lucide-react';
 import { useT } from '../i18n/I18nProvider';
 import { LanguageToggle } from './LanguageToggle';
+import { SettingsButton } from './SettingsDialog';
 import { StatusDot } from './StatusDot';
+import { Wordmark } from './Wordmark';
 
 export function Sidebar() {
   const { t } = useT();
@@ -17,13 +19,8 @@ export function Sidebar() {
   return (
     <aside className="hidden md:flex md:flex-col md:w-64 md:shrink-0 border-r border-slate-200 bg-white min-h-screen p-5 justify-between">
       <div>
-        <div className="flex items-center gap-2.5 px-2 mb-8">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white font-bold text-lg">
-            M
-          </span>
-          <span className="text-xl font-bold tracking-tight text-primary">
-            {t('app.name')}
-          </span>
+        <div className="px-2 mb-8">
+          <Wordmark />
         </div>
 
         <nav aria-label="Sidebar navigation" className="space-y-1.5">
@@ -49,8 +46,9 @@ export function Sidebar() {
 
       <div className="space-y-4 pt-4 border-t border-slate-200">
         <LanguageToggle />
-        <div className="px-1">
+        <div className="flex items-center justify-between px-1">
           <StatusDot />
+          <SettingsButton />
         </div>
       </div>
     </aside>

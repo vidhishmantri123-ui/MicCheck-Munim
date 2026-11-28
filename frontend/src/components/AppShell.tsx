@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useT } from '../i18n/I18nProvider';
 import { BottomTabBar } from './BottomTabBar';
+import { FakeVoicePanel } from './FakeVoicePanel';
 import { LanguageToggle } from './LanguageToggle';
 import { Sidebar } from './Sidebar';
 import { StatusDot } from './StatusDot';
@@ -29,6 +30,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
 
       <BottomTabBar />
+      <FakeVoicePanel />
     </div>
   );
 }

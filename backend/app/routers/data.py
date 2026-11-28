@@ -14,6 +14,7 @@ from app.schemas import (
     paise_to_rupees,
 )
 from app.services.ledger import customer_balance_paise, customer_last_activity
+from app.lexicon.items import get_item_names
 from app.services.matching import match_customers, match_items
 from app.services.summary import activity_feed, today_summary
 
@@ -84,6 +85,7 @@ def list_stock(q: str = Query(default="", alias="q")) -> StockResponse:
         items.append(ItemRow(
             id=it["id"],
             name=it["name"],
+            names=get_item_names(it["name"]),
             quantity=it["quantity"],
             unit=it["unit"],
             low_threshold=it["low_threshold"],

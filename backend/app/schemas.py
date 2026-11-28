@@ -37,6 +37,7 @@ class ItemParam(BaseModel):
     id: Optional[int] = None
     name: str
     is_new: bool = False
+    names: Optional[dict[str, str]] = None
 
 
 class ParseParams(BaseModel):

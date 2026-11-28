@@ -79,3 +79,18 @@ for _item in ITEM_CATALOG:
 def lookup_item(word: str) -> str | None:
     """Return canonical item name for a word, or None."""
     return _ITEM_LOOKUP.get(word.lower())
+
+
+# Canonical name → {en, hi, mr} display names (first alias per language).
+_ITEM_NAMES: dict[str, dict[str, str]] = {}
+for _item in ITEM_CATALOG:
+    _ITEM_NAMES[_item["name"]] = {
+        "en": _item["name"],
+        "hi": _item.get("hi", [_item["name"]])[0],
+        "mr": _item.get("mr", [_item["name"]])[0],
+    }
+
+
+def get_item_names(name: str) -> dict[str, str] | None:
+    """Return the {en, hi, mr} display-name map for a known item, else None."""
+    return _ITEM_NAMES.get(name)

@@ -107,3 +107,20 @@ def test_query_outstanding_empty(client):
     assert r.status_code == 200
     data = r.json()
     assert data["data"]["total_outstanding"] == 0
+
+
+def test_parse_item_includes_names(client):
+    r = client.post("/api/parse", json={"text": "atta 10 kilo aaya"})
+    assert r.status_code == 200
+    item = r.json()["params"]["item"]
+    assert item["name"] == "Atta"
+    assert item["names"] == {"en": "Atta", "hi": "आटा", "mr": "कणिक"}
+
+
+def test_stock_list_includes_names(client):
+    client.post("/api/seed")
+    r = client.get("/api/stock")
+    assert r.status_code == 200
+    items = r.json()["items"]
+    atta = next(i for i in items if i["name"] == "Atta")
+    assert atta["names"]["hi"] == "आटा"

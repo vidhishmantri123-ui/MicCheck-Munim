@@ -19,7 +19,7 @@ from app.lexicon.intents import (
     INTENT_KEYWORDS,
     INTENT_PRIORITY,
 )
-from app.lexicon.items import lookup_item
+from app.lexicon.items import get_item_names, lookup_item
 from app.lexicon.stopwords import STOPWORDS
 from app.lexicon.units import UNIT_ALIASES, canonical_unit
 from app.schemas import (
@@ -232,17 +232,26 @@ def parse(
         name_tokens = _extract_name_tokens(remaining)
         item_name_str = " ".join(name_tokens) if name_tokens else ""
 
-        # Try catalog lookup first
+        # Try catalog lookup first (whole string, then per-token)
         catalog_name = lookup_item(item_name_str) if item_name_str else None
+        if not catalog_name:
+            for tok in name_tokens:
+                catalog_name = lookup_item(tok)
+                if catalog_name:
+                    break
+
         if catalog_name:
             best_item = match_items(catalog_name, db_items)
         else:
             best_item = match_items(item_name_str, db_items) if item_name_str else None
 
         if best_item:
-            params.item = ItemParam(id=best_item["id"], name=best_item["name"], is_new=False)
+            params.item = ItemParam(id=best_item["id"], name=best_item["name"], is_new=False,
+                                    names=get_item_names(best_item["name"]))
         elif item_name_str:
-            params.item = ItemParam(id=None, name=item_name_str.title(), is_new=True)
+            resolved = catalog_name or item_name_str.title()
+            params.item = ItemParam(id=None, name=resolved, is_new=True,
+                                    names=get_item_names(resolved))
         else:
             missing.append("item")
 
@@ -271,7 +280,8 @@ def parse(
             item_name_str = " ".join(name_tokens)
             best_item = match_items(item_name_str, db_items)
             if best_item:
-                params.item = ItemParam(id=best_item["id"], name=best_item["name"], is_new=False)
+                params.item = ItemParam(id=best_item["id"], name=best_item["name"], is_new=False,
+                                        names=get_item_names(best_item["name"]))
             # If no match, query_stock without item = "what's low?"
 
     # --- Stage 5: build response ---
@@ -343,9 +353,11 @@ def _parse_followup(
             item_name_str = " ".join(name_tokens)
             best_item = match_items(item_name_str, db_items)
             if best_item:
-                ctx_params["item"] = {"id": best_item["id"], "name": best_item["name"], "is_new": False}
+                ctx_params["item"] = {"id": best_item["id"], "name": best_item["name"], "is_new": False,
+                                      "names": get_item_names(best_item["name"])}
             else:
-                ctx_params["item"] = {"id": None, "name": item_name_str.title(), "is_new": True}
+                ctx_params["item"] = {"id": None, "name": item_name_str.title(), "is_new": True,
+                                      "names": get_item_names(item_name_str.title())}
 
     # Reconstruct ParseParams from merged ctx_params
     merged_intent = context.get("intent", "unknown")

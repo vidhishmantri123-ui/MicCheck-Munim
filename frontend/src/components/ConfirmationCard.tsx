@@ -1,0 +1,94 @@
+import { Check, X } from 'lucide-react';
+import { useT } from '../i18n/I18nProvider';
+import { useVoice } from '../voice/VoiceProvider';
+import { formatINR } from '../lib/format';
+
+const TINT: Record<string, string> = {
+  udhaar: 'border-owed/40 bg-red-50',
+  repayment: 'border-primary/40 bg-primary-tint',
+  expense: 'border-slate-300 bg-slate-50',
+  stock_in: 'border-blue-300 bg-blue-50',
+  stock_out: 'border-blue-300 bg-blue-50',
+};
+
+const CHIP: Record<string, string> = {
+  udhaar: 'bg-owed text-white',
+  repayment: 'bg-primary text-white',
+  expense: 'bg-slate-500 text-white',
+  stock_in: 'bg-blue-500 text-white',
+  stock_out: 'bg-blue-500 text-white',
+};
+
+export function ConfirmationCard() {
+  const { t } = useT();
+  const { card, status, confirmYes, confirmNo } = useVoice();
+  if (!card) return null;
+
+  const { intent, confirm } = card;
+  const p = confirm.params;
+  const busy = status === 'committing';
+  const isStock = intent === 'stock_in' || intent === 'stock_out';
+
+  const title =
+    typeof p.name === 'string'
+      ? p.name
+      : typeof p.item === 'string'
+        ? p.item
+        : typeof p.label === 'string'
+          ? p.label
+          : '';
+
+  return (
+    <div
+      className={`rounded-2xl border-2 p-5 shadow-sm animate-[slideUp_0.25s_ease-out] ${TINT[intent] ?? 'border-slate-300 bg-white'}`}
+      role="dialog"
+      aria-label={t('confirm.title')}
+    >
+      <div className="flex items-center gap-2 mb-3">
+        <span
+          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${CHIP[intent] ?? 'bg-slate-500 text-white'}`}
+        >
+          {t(`activity.kind.${intent}`)}
+        </span>
+        <span className="text-xs text-muted">{t('confirm.today')}</span>
+      </div>
+
+      {title && (
+        <p className="text-lg font-semibold text-ink leading-snug">{title}</p>
+      )}
+
+      <div className="mt-1 mb-4">
+        {isStock ? (
+          <p className="text-3xl font-bold text-ink">
+            {p.quantity} {t(`unit.${p.unit ?? 'unit'}`)}
+          </p>
+        ) : (
+          <p className="text-3xl font-bold text-ink">
+            {formatINR(Number(p.amount ?? 0))}
+          </p>
+        )}
+      </div>
+
+      <div className="flex gap-3">
+        <button
+          type="button"
+          onClick={confirmNo}
+          disabled={busy}
+          className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white text-ink font-semibold hover:bg-slate-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <X size={18} aria-hidden="true" />
+          {t('confirm.no')}
+        </button>
+        <button
+          type="button"
+          onClick={confirmYes}
+          disabled={busy}
+          className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-white font-semibold hover:bg-primary-dark disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <Check size={18} aria-hidden="true" />
+          {t('confirm.yes')}
+        </button>
+      </div>
+    </div>
+  );
+}

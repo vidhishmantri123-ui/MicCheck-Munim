@@ -1,0 +1,22 @@
+{
+  "app.name": "Munim",
+  "nav.home": "Home",
+  "nav.ledger": "Ledger",
+  "nav.today": "Today",
+  "nav.stock": "Stock",
+  "status.connected": "Connected",
+  "status.offline": "Offline",
+  "home.greeting": "Namaste! Ready to manage your store.",
+  "home.tapToSpeak": "Tap to speak",
+  "home.placeholder": "Try: \"Sharma ji ke 200 rupaye udhaar\"",
+  "home.recentActivity": "Recent activity",
+  "home.emptyActivity": "No activity recorded yet. Voice entries will appear here.",
+  "home.micAria": "Start voice input",
+  "ledger.title": "Customer Ledger",
+  "ledger.empty": "No customer balances yet. Udhaar and payments will show up here.",
+  "today.title": "Today's Summary",
+  "today.empty": "No transactions for today yet.",
+  "stock.title": "Store Stock",
+  "stock.empty": "No stock items added yet.",
+  "lang.label": "Language selection"
+}

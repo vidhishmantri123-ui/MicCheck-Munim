@@ -1,0 +1,454 @@
+"""
+5-stage parser pipeline.
+
+Stage 1: normalize + tokenize  (text_norm.py)
+Stage 2: extract amount        (number_parser.py)
+Stage 3: detect intent         (intents.py keyword scoring)
+Stage 4: extract entities      (customer / item from remaining tokens)
+Stage 5: build ParseResponse   (missing slots, confidence, confirm key)
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+from typing import Any
+
+from app.lexicon.honorifics import strip_honorifics
+from app.lexicon.intents import (
+    ACTION_INTENTS,
+    INTENT_KEYWORDS,
+    INTENT_PRIORITY,
+)
+from app.lexicon.items import lookup_item
+from app.lexicon.stopwords import STOPWORDS
+from app.lexicon.units import UNIT_ALIASES, canonical_unit
+from app.schemas import (
+    Candidate,
+    ConfirmInfo,
+    CustomerParam,
+    ItemParam,
+    ParseParams,
+    ParseResponse,
+)
+from app.services.matching import match_customers, match_items
+from app.services.number_parser import extract_amount
+from app.services.text_norm import normalize_text, tokenize
+
+# Precompute the set of every intent keyword (used to exclude keywords from
+# customer-name detection).
+_ALL_KEYWORDS: frozenset[str] = frozenset(
+    kw for kws in INTENT_KEYWORDS.values() for kw in kws if " " not in kw
+)
+
+
+# ---------------------------------------------------------------------------
+# Stage 3 helpers – intent scoring
+# ---------------------------------------------------------------------------
+
+def _score_intent(
+    tokens: list[str],
+    normalized: str,
+    has_item: bool,
+    has_customer: bool,
+    has_quantity: bool,
+) -> dict[str, float]:
+    """
+    Weighted keyword scoring.
+
+    Each matched keyword contributes 1.0, multi-word phrases contribute 2.0
+    (more specific). Light entity-aware boosts are then applied to intents that
+    already matched a keyword, so a present item/quantity/customer tips the
+    balance between otherwise similar intents.
+    """
+    text_joined = " ".join(tokens)
+    token_set = set(tokens)
+    scores: dict[str, float] = {}
+    for intent, keywords in INTENT_KEYWORDS.items():
+        score = 0.0
+        for kw in keywords:
+            if " " in kw:
+                if kw in text_joined:
+                    score += 2.0
+            elif kw in token_set:
+                score += 1.0
+        if score > 0:
+            scores[intent] = score
+
+    if scores:
+        if has_quantity:
+            for i in ("stock_in", "stock_out"):
+                if i in scores:
+                    scores[i] += 0.5
+        if has_item:
+            for i in ("stock_in", "stock_out", "query_stock"):
+                if i in scores:
+                    scores[i] += 0.5
+        if has_customer and not has_item:
+            for i, w in (("udhaar", 0.3), ("repayment", 0.3), ("query_balance", 0.4)):
+                if i in scores:
+                    scores[i] += w
+    return scores
+
+
+def _pick_intent(scores: dict[str, float]) -> tuple[str, float]:
+    if not scores:
+        return "unknown", 0.0
+    best_score = max(scores.values())
+    top = [k for k, v in scores.items() if v == best_score]
+    if len(top) == 1:
+        return top[0], best_score
+    for intent in INTENT_PRIORITY:
+        if intent in top:
+            return intent, best_score
+    return top[0], best_score
+
+
+# ---------------------------------------------------------------------------
+# Stage 4 helpers – entity extraction
+# ---------------------------------------------------------------------------
+
+def _unit_from_tokens(tokens: list[str]) -> tuple[str, list[str]]:
+    """Find the first unit token; return (unit, remaining_tokens)."""
+    for i, tok in enumerate(tokens):
+        canon = UNIT_ALIASES.get(tok.lower())
+        if canon is not None:
+            return tok.lower(), tokens[:i] + tokens[i+1:]
+    return "unit", tokens
+
+
+def _extract_name_tokens(tokens: list[str]) -> list[str]:
+    """Filter out stopwords and known non-name tokens."""
+    return [t for t in tokens if t not in STOPWORDS and len(t) > 1 and t != "rupee"]
+
+
+def _entity_signals(
+    remaining: list[str], unit: str, amount: int | None
+) -> tuple[bool, bool, bool]:
+    """
+    Inspect leftover tokens to detect coarse entity presence.
+
+    Returns (has_item, has_customer, has_quantity).
+    """
+    name_tokens = _extract_name_tokens(remaining)
+    has_item = unit != "unit" or any(
+        lookup_item(t) is not None for t in remaining
+    )
+    customer_tokens = [
+        t for t in name_tokens
+        if lookup_item(t) is None and t not in _ALL_KEYWORDS
+    ]
+    has_customer = bool(customer_tokens)
+    has_quantity = amount is not None
+    return has_item, has_customer, has_quantity
+
+
+# ---------------------------------------------------------------------------
+# Public entry point
+# ---------------------------------------------------------------------------
+
+def parse(
+    text: str,
+    db_customers: list[dict],
+    db_items: list[dict],
+    expect: str | None = None,
+    context: dict | None = None,
+) -> ParseResponse:
+    """
+    Full parse pipeline.
+
+    Args:
+        text: raw user speech transcript
+        db_customers: list of customer dicts from DB (id, name, normalized_name)
+        db_items: list of item dicts from DB (id, name, normalized_name)
+        expect: slot hint from follow-up question
+        context: existing parse context to merge into
+    """
+    # --- Stage 1: normalize ---
+    normalized = normalize_text(text)
+    tokens = tokenize(normalized)
+
+    # --- If this is a follow-up extraction, only extract the requested slot ---
+    if expect and context:
+        return _parse_followup(text, normalized, tokens, expect, context, db_customers, db_items)
+
+    # --- Stage 2: extract amount ---
+    amount_rupees, tokens_after_amount = extract_amount(tokens)
+
+    # Unit + remaining tokens (entity extraction inputs)
+    unit_raw, remaining = _unit_from_tokens(tokens_after_amount)
+    unit = canonical_unit(unit_raw)
+    has_item, has_customer, has_quantity = _entity_signals(
+        remaining, unit, amount_rupees
+    )
+
+    # --- Stage 3: detect intent (entity-aware) ---
+    intent_scores = _score_intent(
+        tokens, normalized, has_item, has_customer, has_quantity
+    )
+    intent, raw_confidence = _pick_intent(intent_scores)
+
+    # --- Stage 4: extract entities ---
+    params = ParseParams()
+    missing: list[str] = []
+    candidates: list[Candidate] = []
+
+    if intent in ("udhaar", "repayment", "query_balance"):
+        # Need a customer
+        name_tokens = _extract_name_tokens(remaining)
+        if name_tokens:
+            query_name = " ".join(name_tokens)
+            best, cands, ambiguous = match_customers(query_name, db_customers)
+            if ambiguous:
+                missing.append("customer")
+                candidates = [
+                    Candidate(
+                        id=c["id"], name=c["name"],
+                        balance=_customer_balance_placeholder(c)
+                    )
+                    for c in cands
+                ]
+            elif best:
+                clean, spoken = strip_honorifics(query_name)
+                params.customer = CustomerParam(
+                    id=best["id"], name=best["name"], spoken_name=spoken, is_new=False
+                )
+            else:
+                # New customer
+                clean, spoken = strip_honorifics(query_name)
+                params.customer = CustomerParam(
+                    id=None, name=clean, spoken_name=spoken, is_new=True
+                )
+        else:
+            missing.append("customer")
+
+        if intent in ("udhaar", "repayment"):
+            if amount_rupees is not None:
+                params.amount = float(amount_rupees)
+            else:
+                missing.append("amount")
+
+    elif intent in ("stock_in", "stock_out"):
+        # Need an item + quantity + unit
+        name_tokens = _extract_name_tokens(remaining)
+        item_name_str = " ".join(name_tokens) if name_tokens else ""
+
+        # Try catalog lookup first
+        catalog_name = lookup_item(item_name_str) if item_name_str else None
+        if catalog_name:
+            best_item = match_items(catalog_name, db_items)
+        else:
+            best_item = match_items(item_name_str, db_items) if item_name_str else None
+
+        if best_item:
+            params.item = ItemParam(id=best_item["id"], name=best_item["name"], is_new=False)
+        elif item_name_str:
+            params.item = ItemParam(id=None, name=item_name_str.title(), is_new=True)
+        else:
+            missing.append("item")
+
+        if amount_rupees is not None:
+            params.quantity = float(amount_rupees)
+        else:
+            missing.append("quantity")
+
+        params.unit = unit
+
+    elif intent == "expense":
+        if amount_rupees is not None:
+            params.amount = float(amount_rupees)
+        else:
+            missing.append("amount")
+
+        # Label is everything that's not a number/rupee token
+        label_tokens = _extract_name_tokens(remaining)
+        params.label = " ".join(label_tokens).strip() or None
+        if not params.label:
+            missing.append("label") if "label" not in missing else None
+
+    elif intent == "query_stock":
+        name_tokens = _extract_name_tokens(remaining)
+        if name_tokens:
+            item_name_str = " ".join(name_tokens)
+            best_item = match_items(item_name_str, db_items)
+            if best_item:
+                params.item = ItemParam(id=best_item["id"], name=best_item["name"], is_new=False)
+            # If no match, query_stock without item = "what's low?"
+
+    # --- Stage 5: build response ---
+    needs_confirmation = intent in ACTION_INTENTS
+    confirm = _build_confirm(intent, params) if needs_confirmation and not missing else None
+
+    # Adjust confidence
+    confidence = _compute_confidence(intent, raw_confidence, missing, bool(candidates))
+
+    return ParseResponse(
+        intent=intent,
+        confidence=confidence,
+        normalized_text=normalized,
+        params=params,
+        missing=missing,
+        candidates=candidates,
+        needs_confirmation=needs_confirmation,
+        confirm=confirm,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Follow-up slot extraction
+# ---------------------------------------------------------------------------
+
+def _parse_followup(
+    text: str,
+    normalized: str,
+    tokens: list[str],
+    expect: str,
+    context: dict,
+    db_customers: list[dict],
+    db_items: list[dict],
+) -> ParseResponse:
+    ctx_params = dict(context.get("params", {}))
+
+    if expect == "amount":
+        amount, _ = extract_amount(tokens)
+        if amount is not None:
+            ctx_params["amount"] = float(amount)
+
+    elif expect == "quantity":
+        amount, remaining = extract_amount(tokens)
+        if amount is not None:
+            ctx_params["quantity"] = float(amount)
+            unit_raw, _ = _unit_from_tokens(remaining)
+            ctx_params["unit"] = canonical_unit(unit_raw)
+
+    elif expect == "customer":
+        name_tokens = _extract_name_tokens(tokens)
+        if name_tokens:
+            query_name = " ".join(name_tokens)
+            best, cands, ambiguous = match_customers(query_name, db_customers)
+            if best and not ambiguous:
+                clean, spoken = strip_honorifics(query_name)
+                ctx_params["customer"] = {
+                    "id": best["id"], "name": best["name"],
+                    "spoken_name": spoken, "is_new": False,
+                }
+            elif not ambiguous:
+                clean, spoken = strip_honorifics(query_name)
+                ctx_params["customer"] = {
+                    "id": None, "name": clean, "spoken_name": spoken, "is_new": True,
+                }
+
+    elif expect == "item":
+        name_tokens = _extract_name_tokens(tokens)
+        if name_tokens:
+            item_name_str = " ".join(name_tokens)
+            best_item = match_items(item_name_str, db_items)
+            if best_item:
+                ctx_params["item"] = {"id": best_item["id"], "name": best_item["name"], "is_new": False}
+            else:
+                ctx_params["item"] = {"id": None, "name": item_name_str.title(), "is_new": True}
+
+    # Reconstruct ParseParams from merged ctx_params
+    merged_intent = context.get("intent", "unknown")
+    params = _dict_to_params(ctx_params)
+    missing = _compute_missing(merged_intent, params)
+    needs_confirmation = merged_intent in ACTION_INTENTS
+    confirm = _build_confirm(merged_intent, params) if needs_confirmation and not missing else None
+
+    return ParseResponse(
+        intent=merged_intent,
+        confidence=1.0 if not missing else 0.6,
+        normalized_text=normalized,
+        params=params,
+        missing=missing,
+        candidates=[],
+        needs_confirmation=needs_confirmation,
+        confirm=confirm,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _dict_to_params(d: dict) -> ParseParams:
+    p = ParseParams()
+    if "amount" in d:
+        p.amount = d["amount"]
+    if "label" in d:
+        p.label = d["label"]
+    if "quantity" in d:
+        p.quantity = d["quantity"]
+    if "unit" in d:
+        p.unit = d["unit"]
+    if "customer" in d and d["customer"]:
+        c = d["customer"]
+        p.customer = CustomerParam(**c) if isinstance(c, dict) else c
+    if "item" in d and d["item"]:
+        it = d["item"]
+        p.item = ItemParam(**it) if isinstance(it, dict) else it
+    return p
+
+
+def _compute_missing(intent: str, params: ParseParams) -> list[str]:
+    missing = []
+    if intent in ("udhaar", "repayment"):
+        if not params.customer:
+            missing.append("customer")
+        if params.amount is None:
+            missing.append("amount")
+    elif intent == "query_balance":
+        if not params.customer:
+            missing.append("customer")
+    elif intent in ("stock_in", "stock_out"):
+        if not params.item:
+            missing.append("item")
+        if params.quantity is None:
+            missing.append("quantity")
+    elif intent == "expense":
+        if params.amount is None:
+            missing.append("amount")
+    return missing
+
+
+def _build_confirm(intent: str, params: ParseParams) -> ConfirmInfo | None:
+    key_map = {
+        "udhaar": "confirm.udhaar",
+        "repayment": "confirm.repayment",
+        "expense": "confirm.expense",
+        "stock_in": "confirm.stock_in",
+        "stock_out": "confirm.stock_out",
+    }
+    key = key_map.get(intent)
+    if not key:
+        return None
+    cp: dict = {}
+    if params.customer:
+        cp["name"] = params.customer.spoken_name
+    if params.amount is not None:
+        cp["amount"] = params.amount
+    if params.label:
+        cp["label"] = params.label
+    if params.item:
+        cp["item"] = params.item.name
+    if params.quantity is not None:
+        cp["quantity"] = params.quantity
+        cp["unit"] = params.unit or "unit"
+    return ConfirmInfo(key=key, params=cp)
+
+
+def _compute_confidence(
+    intent: str,
+    raw: float,
+    missing: list[str],
+    ambiguous: bool,
+) -> float:
+    if intent == "unknown":
+        return 0.0
+    if missing or ambiguous:
+        return 0.6
+    return min(1.0, 0.7 + raw * 0.3)
+
+
+def _customer_balance_placeholder(c: dict) -> float:
+    """Return 0.0 – real balance loaded at the router level if needed."""
+    return 0.0

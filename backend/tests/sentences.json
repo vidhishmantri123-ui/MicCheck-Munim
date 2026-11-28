@@ -1,0 +1,51 @@
+[
+  {"text": "Sharma ji ko 200 rupaye udhaar", "expected_intent": "udhaar", "expected_params": {"amount": 200}},
+  {"text": "Ramesh ko paanch sau udhaar diya", "expected_intent": "udhaar", "expected_params": {"amount": 500}},
+  {"text": "ek hazaar rupaye ka udhaar Suresh ko", "expected_intent": "udhaar", "expected_params": {"amount": 1000}},
+  {"text": "do sau pachaas ka credit diya", "expected_intent": "udhaar", "expected_params": {"amount": 250}},
+  {"text": "150 rupees credit to Priya", "expected_intent": "udhaar", "expected_params": {"amount": 150}},
+  {"text": "give 300 udhaar to Raju", "expected_intent": "udhaar", "expected_params": {"amount": 300}},
+
+  {"text": "Sharma ji ne 200 rupaye wapas kiye", "expected_intent": "repayment"},
+  {"text": "Ramesh ne paanch sau rupaye diye", "expected_intent": "repayment", "expected_params": {"amount": 500}},
+  {"text": "Priya ka payment aaya 100 rupees", "expected_intent": "repayment", "expected_params": {"amount": 100}},
+  {"text": "Suresh ne 750 rupaye chukaye", "expected_intent": "repayment", "expected_params": {"amount": 750}},
+  {"text": "collect 200 from Meena", "expected_intent": "repayment", "expected_params": {"amount": 200}},
+
+  {"text": "bijli ka bill teen sau rupaye", "expected_intent": "expense", "expected_params": {"amount": 300}},
+  {"text": "dukaan ka kharcha 500 rupees", "expected_intent": "expense", "expected_params": {"amount": 500}},
+  {"text": "spent 150 on packing material", "expected_intent": "expense", "expected_params": {"amount": 150}},
+  {"text": "transport kharcha 200", "expected_intent": "expense", "expected_params": {"amount": 200}},
+
+  {"text": "10 kilo atta aaya", "expected_intent": "stock_in", "expected_params": {"amount": 10}},
+  {"text": "paanch kilo chawal mila", "expected_intent": "stock_in", "expected_params": {"amount": 5}},
+  {"text": "stock in 20 kg sugar", "expected_intent": "stock_in", "expected_params": {"amount": 20}},
+  {"text": "2 litre tel aaya", "expected_intent": "stock_in", "expected_params": {"amount": 2}},
+  {"text": "doodh 5 liter received", "expected_intent": "stock_in", "expected_params": {"amount": 5}},
+
+  {"text": "5 kilo atta becha", "expected_intent": "stock_out", "expected_params": {"amount": 5}},
+  {"text": "2 liter tel sold", "expected_intent": "stock_out", "expected_params": {"amount": 2}},
+  {"text": "3 kilo dal nikla", "expected_intent": "stock_out", "expected_params": {"amount": 3}},
+  {"text": "rice 10 kg sold today", "expected_intent": "stock_out", "expected_params": {"amount": 10}},
+
+  {"text": "Sharma ji ka kitna baaki hai", "expected_intent": "query_balance"},
+  {"text": "Ramesh ka balance kya hai", "expected_intent": "query_balance"},
+  {"text": "how much does Priya owe", "expected_intent": "query_balance"},
+  {"text": "Suresh ka udhaar kitna hai", "expected_intent": "query_balance"},
+
+  {"text": "aaj ka summary", "expected_intent": "query_summary"},
+  {"text": "today ka total kya hai", "expected_intent": "query_summary"},
+  {"text": "aaj ki report dikhao", "expected_intent": "query_summary"},
+
+  {"text": "atta kitna hai", "expected_intent": "query_stock"},
+  {"text": "how much rice is left", "expected_intent": "query_stock"},
+  {"text": "tel ka stock kitna bcha", "expected_intent": "query_stock"},
+  {"text": "kam stock kya hai", "expected_intent": "query_stock"},
+
+  {"text": "total kitna udhaar hai sabka", "expected_intent": "query_outstanding"},
+  {"text": "outstanding total kya hai", "expected_intent": "query_outstanding"},
+
+  {"text": "hello", "expected_intent": "unknown"},
+  {"text": "ok", "expected_intent": "unknown"},
+  {"text": "theek hai", "expected_intent": "unknown"}
+]

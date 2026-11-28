@@ -1,0 +1,98 @@
+"""
+Demo seed data – loads a realistic kirana shop scenario.
+"""
+from __future__ import annotations
+
+import sqlite3
+
+from app.clock import now_utc_str
+from app.errors import conflict
+from app.services.ledger import (
+    add_expense, add_transaction, get_or_create_customer
+)
+from app.services.stock import get_or_create_item
+
+
+DEMO_CUSTOMERS = [
+    ("Sharma ji", "credit", 50000),     # ₹500 owed
+    ("Ramesh Verma", "credit", 120000), # ₹1200 owed
+    ("Priya Patel", "repayment", 0),    # settled
+    ("Suresh Bhai", "credit", 75000),   # ₹750 owed
+    ("Meena Tai", "credit", 20000),     # ₹200 owed
+    ("Raju", "credit", 15000),          # ₹150 owed
+    ("Kavya Ben", "repayment", 0),
+    ("Anil Kaka", "credit", 300000),    # ₹3000 owed
+]
+
+DEMO_ITEMS = [
+    ("Atta",      "kg",   50.0, 10.0),
+    ("Chawal",    "kg",   30.0, 10.0),
+    ("Dal",       "kg",   15.0,  5.0),
+    ("Chini",     "kg",   20.0,  5.0),
+    ("Tel",       "l",    10.0,  3.0),
+    ("Namak",     "kg",   10.0,  3.0),
+    ("Doodh",     "l",     8.0,  3.0),
+    ("Chai Patti","g",   500.0, 100.0),
+    ("Biscuit",   "pcs", 24.0,   6.0),
+    ("Soap",      "pcs",  12.0,  3.0),
+    ("Hing",      "g",    50.0, 20.0),   # asafoetida – will be low
+    ("Haldi",     "g",    80.0, 50.0),
+    ("Mirchi",    "g",   100.0, 50.0),
+    ("Dhaniya",   "g",    30.0, 50.0),   # will be low
+    ("Maida",     "kg",    2.0,  5.0),   # will be low
+]
+
+DEMO_EXPENSES = [
+    ("Electricity bill", 50000),   # ₹500
+    ("Shop rent",       200000),   # ₹2000
+    ("Packing material", 15000),   # ₹150
+    ("Transport",        30000),   # ₹300
+    ("Cleaning",          5000),   # ₹50
+]
+
+
+def has_data(conn: sqlite3.Connection) -> bool:
+    row = conn.execute("SELECT COUNT(*) FROM customers").fetchone()
+    return row[0] > 0
+
+
+def wipe_all(conn: sqlite3.Connection) -> None:
+    for tbl in ("stock_movements", "items", "expenses", "transactions", "customers", "idempotency"):
+        conn.execute(f"DELETE FROM {tbl}")
+
+
+def seed(conn: sqlite3.Connection, replace: bool = False) -> dict:
+    if has_data(conn) and not replace:
+        raise conflict("not_empty", "Database already has data. Use replace=true to overwrite.")
+
+    if replace:
+        wipe_all(conn)
+
+    # Customers + transactions
+    for name, tx_type, amount_paise in DEMO_CUSTOMERS:
+        c = get_or_create_customer(conn, name)
+        if amount_paise > 0:
+            add_transaction(conn, c["id"], tx_type, amount_paise)
+        # Add a repayment for settled customers to show activity
+        if tx_type == "repayment":
+            add_transaction(conn, c["id"], "credit", 50000)
+            add_transaction(conn, c["id"], "repayment", 50000)
+
+    # Items + stock
+    for name, unit, qty, threshold in DEMO_ITEMS:
+        item = get_or_create_item(conn, name, unit, threshold)
+        conn.execute("UPDATE items SET quantity = ? WHERE id = ?", (qty, item["id"]))
+        conn.execute(
+            "INSERT INTO stock_movements(item_id, delta, reason, created_at) VALUES (?, ?, 'in', ?)",
+            (item["id"], qty, now_utc_str()),
+        )
+
+    # Expenses
+    for label, amount_paise in DEMO_EXPENSES:
+        add_expense(conn, label, amount_paise)
+
+    return {
+        "customers": len(DEMO_CUSTOMERS),
+        "items": len(DEMO_ITEMS),
+        "expenses": len(DEMO_EXPENSES),
+    }

@@ -15,9 +15,10 @@ def test_health_endpoint(tmp_path: Path, monkeypatch) -> None:
         response = client.get("/api/health")
 
     assert response.status_code == 200
-    assert response.json() == {
-        "status": "ok",
-        "db": True,
-        "version": "0.1.0",
-    }
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["db"] is True
+    assert body["version"] == "0.2.0"
+    assert body["customers"] == 0
+    assert body["items"] == 0
     assert db_file.exists()

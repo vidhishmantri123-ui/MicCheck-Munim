@@ -8,12 +8,10 @@ from app.config import settings
 
 
 def get_db_path() -> str:
-    """Return the configured SQLite database path (allows env override in tests)."""
     return os.getenv("DB_PATH", settings.db_path)
 
 
 def get_connection(db_path: str | None = None) -> sqlite3.Connection:
-    """Open a SQLite connection with WAL mode and foreign keys enabled."""
     target = db_path or get_db_path()
     if target != ":memory:":
         Path(target).parent.mkdir(parents=True, exist_ok=True)
@@ -26,7 +24,7 @@ def get_connection(db_path: str | None = None) -> sqlite3.Connection:
 
 @contextmanager
 def db_session(db_path: str | None = None) -> Iterator[sqlite3.Connection]:
-    """Context manager that yields a SQLite connection and closes it on exit."""
+    """Read/query session – auto-commits on exit."""
     conn = get_connection(db_path)
     try:
         yield conn
@@ -35,21 +33,33 @@ def db_session(db_path: str | None = None) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+@contextmanager
+def db_write(db_path: str | None = None) -> Iterator[sqlite3.Connection]:
+    """Write session – uses BEGIN IMMEDIATE for serialised writes."""
+    conn = get_connection(db_path)
+    try:
+        conn.execute("BEGIN IMMEDIATE;")
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
 def init_db(db_path: str | None = None) -> None:
-    """Initialize database schema on startup."""
-    with db_session(db_path) as conn:
+    """Apply schema.sql to the database (idempotent)."""
+    schema_path = Path(__file__).parent / "schema.sql"
+    sql = schema_path.read_text(encoding="utf-8")
+
+    conn = get_connection(db_path)
+    try:
+        # Execute each statement separately (sqlite3 doesn't support executescript in WAL mode easily)
+        conn.executescript(sql)
         conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS meta (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL
-            );
-            """
+            "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', '2');"
         )
-        conn.execute(
-            """
-            INSERT INTO meta (key, value)
-            VALUES ('schema_version', '1')
-            ON CONFLICT(key) DO NOTHING;
-            """
-        )
+        conn.commit()
+    finally:
+        conn.close()

@@ -1,0 +1,81 @@
+"""
+Common kirana item names with multi-language variants.
+Used for fuzzy matching / normalization.
+"""
+from __future__ import annotations
+
+# List of items: (canonical_name, unit, [aliases_en], [aliases_hi], [aliases_mr])
+ITEM_CATALOG: list[dict] = [
+    {
+        "name": "Atta", "unit": "kg",
+        "en": ["atta", "wheat flour", "flour"],
+        "hi": ["आटा", "गेहूं का आटा"],
+        "mr": ["कणिक", "गव्हाचे पीठ"],
+    },
+    {
+        "name": "Chawal", "unit": "kg",
+        "en": ["rice", "chawal"],
+        "hi": ["चावल"],
+        "mr": ["तांदूळ"],
+    },
+    {
+        "name": "Dal", "unit": "kg",
+        "en": ["dal", "daal", "lentils", "pulses"],
+        "hi": ["दाल"],
+        "mr": ["डाळ"],
+    },
+    {
+        "name": "Chini", "unit": "kg",
+        "en": ["sugar", "chini"],
+        "hi": ["चीनी", "शक्कर"],
+        "mr": ["साखर"],
+    },
+    {
+        "name": "Tel", "unit": "l",
+        "en": ["oil", "tel", "cooking oil"],
+        "hi": ["तेल", "खाना पकाने का तेल"],
+        "mr": ["तेल"],
+    },
+    {
+        "name": "Namak", "unit": "kg",
+        "en": ["salt", "namak"],
+        "hi": ["नमक"],
+        "mr": ["मीठ"],
+    },
+    {
+        "name": "Doodh", "unit": "l",
+        "en": ["milk", "doodh"],
+        "hi": ["दूध"],
+        "mr": ["दूध"],
+    },
+    {
+        "name": "Chai Patti", "unit": "g",
+        "en": ["tea", "chai", "chai patti", "tea leaves"],
+        "hi": ["चाय पत्ती", "चाय"],
+        "mr": ["चहा", "चहाची पाने"],
+    },
+    {
+        "name": "Biscuit", "unit": "pcs",
+        "en": ["biscuit", "biscuits", "cookie"],
+        "hi": ["बिस्कुट"],
+        "mr": ["बिस्कीट"],
+    },
+    {
+        "name": "Soap", "unit": "pcs",
+        "en": ["soap", "sabun"],
+        "hi": ["साबुन"],
+        "mr": ["साबण"],
+    },
+]
+
+# Flat lookup: all variants (normalized) → canonical name
+_ITEM_LOOKUP: dict[str, str] = {}
+for _item in ITEM_CATALOG:
+    for _lang in ("en", "hi", "mr"):
+        for _alias in _item.get(_lang, []):
+            _ITEM_LOOKUP[_alias.lower()] = _item["name"]
+
+
+def lookup_item(word: str) -> str | None:
+    """Return canonical item name for a word, or None."""
+    return _ITEM_LOOKUP.get(word.lower())

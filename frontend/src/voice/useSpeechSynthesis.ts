@@ -34,8 +34,8 @@ function synth(): SpeechSynthesis | null {
 
 const RATE_KEY = 'munim.speechRate';
 const DEFAULT_RATE = 0.95;
-const MIN_RATE = 0.8;
-const MAX_RATE = 1.2;
+const MIN_RATE = 0.7;
+const MAX_RATE = 1.3;
 
 export function clampRate(rate: number): number {
   if (!Number.isFinite(rate)) return DEFAULT_RATE;

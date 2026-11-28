@@ -20,9 +20,9 @@ describe('speech rate persistence', () => {
     expect(localStorage.getItem('munim.speechRate')).toBe('1.1');
   });
 
-  it('clamps to the 0.8–1.2 range', () => {
-    expect(clampRate(0.1)).toBe(0.8);
-    expect(clampRate(5)).toBe(1.2);
+  it('clamps to the 0.7–1.3 range', () => {
+    expect(clampRate(0.1)).toBe(0.7);
+    expect(clampRate(5)).toBe(1.3);
     expect(clampRate(1)).toBe(1);
   });
 

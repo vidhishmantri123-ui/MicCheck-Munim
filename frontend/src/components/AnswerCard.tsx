@@ -15,10 +15,10 @@ export function AnswerCard() {
 
   return (
     <div
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm animate-[slideUp_0.25s_ease-out]"
+      className="w-full max-w-full min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm animate-[slideUp_0.25s_ease-out]"
       aria-live="polite"
     >
-      <p className="text-base text-ink leading-relaxed">
+      <p className="text-base text-ink leading-relaxed break-words hyphens-auto">
         {t(answer.key, answer.params)}
       </p>
       {warning && WARNING_KEY[warning] && (

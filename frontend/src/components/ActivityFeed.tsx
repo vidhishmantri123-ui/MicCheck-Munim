@@ -38,7 +38,7 @@ export function ActivityFeed() {
 
   useEffect(() => {
     let active = true;
-    getActivity(20)
+    getActivity(50)
       .then((res) => {
         if (active) setRemote(res.items);
       })
@@ -67,14 +67,16 @@ export function ActivityFeed() {
   }
 
   return (
-    <div className="space-y-2">
-      <h2 className="text-lg font-semibold text-ink">{t('activity.title')}</h2>
+    <div className="flex h-full min-h-0 flex-col">
+      <h2 className="sticky top-0 z-10 bg-surface px-1 pb-2 text-lg font-semibold text-ink">
+        {t('activity.title')}
+      </h2>
       {merged.length === 0 ? (
         <p className="text-sm text-muted leading-relaxed">
           {t('activity.empty')}
         </p>
       ) : (
-        <ul className="divide-y divide-slate-100">
+        <ul className="scroll-subtle max-h-[min(60dvh,28rem)] divide-y divide-slate-100 overflow-y-auto overscroll-contain pr-1 md:max-h-[calc(100dvh-14rem)]">
           {merged.map((item) => {
             const meta = ICONS[item.kind] ?? ICONS.expense;
             const { Icon, cls } = meta;

@@ -40,11 +40,11 @@ export function ConfirmationCard() {
 
   return (
     <div
-      className={`rounded-2xl border-2 p-5 shadow-sm animate-[slideUp_0.25s_ease-out] ${TINT[intent] ?? 'border-slate-300 bg-white'}`}
+      className={`w-full max-w-full min-w-0 rounded-2xl border-2 p-5 shadow-sm animate-[slideUp_0.25s_ease-out] ${TINT[intent] ?? 'border-slate-300 bg-white'}`}
       role="dialog"
       aria-label={t('confirm.title')}
     >
-      <div className="flex items-center gap-2 mb-3">
+      <div className="flex flex-wrap items-center gap-2 mb-3">
         <span
           className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${CHIP[intent] ?? 'bg-slate-500 text-white'}`}
         >
@@ -54,29 +54,29 @@ export function ConfirmationCard() {
       </div>
 
       {title && (
-        <p className="text-lg font-semibold text-ink leading-snug break-words">
+        <p className="text-lg font-semibold text-ink leading-snug break-words hyphens-auto">
           {title}
         </p>
       )}
 
-      <div className="mt-1 mb-4">
+      <div className="mt-1 mb-4 min-w-0">
         {isStock ? (
-          <p className="text-3xl font-bold text-ink break-words tabular-nums">
+          <p className="font-bold text-ink break-words tabular-nums text-[clamp(1.6rem,7vw,2.25rem)]">
             {p.quantity} {t(`unit.${p.unit ?? 'unit'}`)}
           </p>
         ) : (
-          <p className="text-3xl font-bold text-ink break-words tabular-nums">
+          <p className="font-bold text-ink break-words tabular-nums text-[clamp(1.6rem,7vw,2.25rem)]">
             {formatINR(Number(p.amount ?? 0))}
           </p>
         )}
       </div>
 
-      <div className="flex gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:max-w-md">
         <button
           type="button"
           onClick={confirmNo}
           disabled={busy}
-          className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white text-ink font-semibold hover:bg-slate-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="min-h-[48px] min-w-0 inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white text-ink font-semibold hover:bg-slate-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <X size={18} aria-hidden="true" />
           {t('confirm.no')}
@@ -86,7 +86,7 @@ export function ConfirmationCard() {
           onClick={confirmYes}
           disabled={busy}
           aria-busy={busy}
-          className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-white font-semibold hover:bg-primary-dark disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="min-h-[48px] min-w-0 inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-white font-semibold hover:bg-primary-dark disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {busy ? (
             <Loader2 size={18} className="animate-spin" aria-hidden="true" />

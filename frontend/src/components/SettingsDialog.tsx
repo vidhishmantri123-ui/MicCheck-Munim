@@ -238,24 +238,44 @@ export function SettingsDialog({ open, onClose }: SettingsDialogProps) {
 
         {/* Speech speed */}
         <section className="mb-5">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-sm font-medium text-muted">
-              {t('settings.speed')}
-            </h3>
-            <span className="text-xs tabular-nums text-ink">
+          <h3 className="text-sm font-medium text-muted mb-2">
+            {t('settings.speed')}
+          </h3>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onRateChange(rate - 0.1)}
+              disabled={rate <= 0.7 + 1e-6}
+              aria-label={`${t('settings.speed')} −`}
+              className="min-h-[48px] min-w-[48px] inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white text-xl font-bold text-ink hover:bg-slate-50 disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              −
+            </button>
+            <span
+              role="status"
+              aria-live="polite"
+              className="flex-1 text-center text-2xl font-bold tabular-nums text-ink"
+            >
               {rate.toFixed(1)}×
             </span>
+            <button
+              type="button"
+              onClick={() => onRateChange(rate + 0.1)}
+              disabled={rate >= 1.3 - 1e-6}
+              aria-label={`${t('settings.speed')} +`}
+              className="min-h-[48px] min-w-[48px] inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white text-xl font-bold text-ink hover:bg-slate-50 disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              +
+            </button>
           </div>
-          <input
-            type="range"
-            min={0.8}
-            max={1.2}
-            step={0.05}
-            value={rate}
-            onChange={(e) => onRateChange(parseFloat(e.target.value))}
-            aria-label={t('settings.speed')}
-            className="w-full accent-primary"
-          />
+          <button
+            type="button"
+            onClick={playTest}
+            className="mt-2 min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white text-ink font-medium hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <Play size={16} aria-hidden="true" />
+            {t('settings.playTest')}
+          </button>
         </section>
 
         {/* Voice check */}

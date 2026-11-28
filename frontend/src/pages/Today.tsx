@@ -152,7 +152,7 @@ export function Today() {
             <MicHint text={t('today.micHint')} />
           </div>
         ) : (
-          <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white px-4">
+          <ul className="scroll-subtle max-h-[min(60dvh,28rem)] divide-y divide-slate-100 overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white px-4 md:max-h-[calc(100dvh-22rem)]">
             {todayItems.map((item) => {
               const meta = ICONS[item.kind] ?? ICONS.expense;
               const { Icon, cls } = meta;

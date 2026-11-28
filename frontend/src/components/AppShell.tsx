@@ -3,6 +3,7 @@ import { useT } from '../i18n/I18nProvider';
 import { BottomTabBar } from './BottomTabBar';
 import { FakeVoicePanel } from './FakeVoicePanel';
 import { LanguageToggle } from './LanguageToggle';
+import { OfflineBanner } from './OfflineBanner';
 import { Sidebar } from './Sidebar';
 import { StatusDot } from './StatusDot';
 
@@ -25,6 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <main className="flex-1 pb-24 md:pb-8">
         <div className="max-w-5xl mx-auto px-4 py-6 md:px-8 md:py-8">
+          <OfflineBanner />
           {children}
         </div>
       </main>

@@ -214,3 +214,10 @@ export function getActivity(
 ): Promise<ActivityResponse> {
   return apiFetch<ActivityResponse>(`/activity?limit=${limit}`, { signal });
 }
+
+export function seed(replace = false, signal?: AbortSignal): Promise<{ ok: boolean }> {
+  return apiFetch<{ ok: boolean }>(`/seed?replace=${replace}`, {
+    method: 'POST',
+    signal,
+  });
+}

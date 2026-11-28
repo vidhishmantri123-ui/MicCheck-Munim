@@ -23,3 +23,15 @@ export function formatINR(amount: number): string {
     ? inrFormatter.format(amount)
     : inrDecimalFormatter.format(amount);
 }
+
+/**
+ * Format a quantity up to 2 decimals with no trailing zeros.
+ * 1.5 -> "1.5", 10 -> "10", 0.25 -> "0.25", 2.50 -> "2.5"
+ */
+export function formatQty(value: number): string {
+  if (!Number.isFinite(value)) {
+    return '0';
+  }
+  const rounded = Math.round(value * 100) / 100;
+  return String(rounded);
+}

@@ -9,7 +9,7 @@ import {
 import { getActivity, type ActivityItem } from '../lib/api';
 import { useT } from '../i18n/I18nProvider';
 import { useVoice } from '../voice/VoiceProvider';
-import { formatINR } from '../lib/format';
+import { activityText } from '../lib/activityText';
 
 function relativeTime(iso: string): string {
   const then = new Date(iso).getTime();
@@ -78,25 +78,7 @@ export function ActivityFeed() {
           {merged.map((item) => {
             const meta = ICONS[item.kind] ?? ICONS.expense;
             const { Icon, cls } = meta;
-            const p = item.params;
-            let text: string;
-            if (item.kind === 'udhaar' || item.kind === 'repayment') {
-              text = t(`activity.row.${item.kind}`, {
-                name: String(p.customer ?? ''),
-                amount: formatINR(Number(item.amount ?? 0)),
-              });
-            } else if (item.kind === 'expense') {
-              text = t('activity.row.expense', {
-                label: String(p.label ?? ''),
-                amount: formatINR(Number(item.amount ?? 0)),
-              });
-            } else {
-              text = t(`activity.row.${item.kind}`, {
-                item: String(p.item ?? ''),
-                quantity: String(p.quantity ?? ''),
-                unit: t(`unit.${String((item.params as { unit?: string }).unit ?? 'unit')}`),
-              });
-            }
+            const text = activityText(item, t);
             return (
               <li key={`${item.kind}-${item.id}`} className="flex items-center gap-3 py-2.5">
                 <span className={`shrink-0 ${cls}`}>

@@ -51,15 +51,19 @@ export function ActivityFeed() {
   }, [activity.length]);
 
   // Merge local (voice, not yet persisted) items with remote, newest first.
+  // Coerce to arrays defensively: a non-iterable value here must never crash the
+  // whole app (the ErrorBoundary would otherwise replace the screen).
+  const localItems: ActivityItem[] = Array.isArray(activity) ? activity : [];
+  const remoteItems: ActivityItem[] = Array.isArray(remote) ? remote : [];
   const seen = new Set<string>();
   const merged: ActivityItem[] = [];
-  for (const item of activity) {
+  for (const item of localItems) {
     const key = `${item.kind}-${item.id}`;
     if (seen.has(key)) continue;
     seen.add(key);
     merged.push(item);
   }
-  for (const item of remote) {
+  for (const item of remoteItems) {
     const key = `${item.kind}-${item.id}`;
     if (seen.has(key)) continue;
     seen.add(key);

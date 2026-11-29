@@ -4,9 +4,10 @@ import { useVoice } from '../voice/VoiceProvider';
 const PHRASES: Record<Language, string[]> = {
   en: [
     'Sharma ji ke 200 rupaye udhaar',
-    'Ramesh ne 500 diye',
+    'Ramesh paid 500 back',
     'aaj ka hisaab',
-    'atta 10 kilo aaya',
+    'electricity bill 300 rupees',
+    '10 kilo atta aaya',
   ],
   hi: [
     'शर्मा जी के 200 रुपये उधार',

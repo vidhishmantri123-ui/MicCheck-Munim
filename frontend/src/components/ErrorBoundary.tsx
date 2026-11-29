@@ -4,9 +4,17 @@ import { useT } from '../i18n/I18nProvider';
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  error: Error | null;
+  info: string | null;
 }
 
-function ErrorFallback() {
+function ErrorFallback({
+  error,
+  info,
+}: {
+  error: Error | null;
+  info: string | null;
+}) {
   const { t } = useT();
   return (
     <div className="min-h-screen flex items-center justify-center bg-white p-6">
@@ -23,6 +31,19 @@ function ErrorFallback() {
           {t('error.boundaryTitle')}
         </h1>
         <p className="text-sm text-muted mb-4">{t('error.boundaryBody')}</p>
+
+        {error && (
+          <details className="mb-4 text-left">
+            <summary className="cursor-pointer text-xs text-muted select-none">
+              {t('error.details')}
+            </summary>
+            <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-white/80 p-2 font-mono text-[11px] leading-snug text-ink">
+              {error.message}
+              {info ? `\n\n${info}` : ''}
+            </pre>
+          </details>
+        )}
+
         <button
           type="button"
           onClick={() => window.location.reload()}
@@ -40,20 +61,22 @@ export class ErrorBoundary extends Component<
   { children: ReactNode },
   ErrorBoundaryState
 > {
-  state: ErrorBoundaryState = { hasError: false };
+  state: ErrorBoundaryState = { hasError: false, error: null, info: null };
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
-    return { hasError: true };
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, error, info: null };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    // Surface the error in the console for debugging without crashing the app.
+    // Surface the error in the console and in the fallback UI for debugging
+    // without crashing the app.
     console.error('Unhandled UI error', error, info);
+    this.setState({ error, info: info.componentStack ?? null });
   }
 
   render(): ReactNode {
     if (this.state.hasError) {
-      return <ErrorFallback />;
+      return <ErrorFallback error={this.state.error} info={this.state.info} />;
     }
     return this.props.children;
   }

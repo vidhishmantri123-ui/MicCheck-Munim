@@ -192,6 +192,7 @@
   "error.boundaryTitle": "कुछ गलत हो गया",
   "error.boundaryBody": "ऐप में एक गड़बड़ी आ गई। आगे बढ़ने के लिए फिर लोड करें।",
   "error.reload": "ऐप फिर लोड करें",
+  "error.details": "तकनीकी विवरण",
 
   "settings.openAria": "सेटिंग्स खोलें",
   "settings.title": "सेटिंग्स",

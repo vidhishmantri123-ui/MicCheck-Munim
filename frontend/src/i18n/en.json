@@ -192,6 +192,7 @@
   "error.boundaryTitle": "Something went wrong",
   "error.boundaryBody": "The app hit an unexpected error. Reload to keep going.",
   "error.reload": "Reload app",
+  "error.details": "Technical details",
 
   "settings.openAria": "Open settings",
   "settings.title": "Settings",

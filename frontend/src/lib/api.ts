@@ -21,8 +21,11 @@ export class ApiError extends Error {
 
 // Base path for the backend API. Defaults to the same-origin `/api` (used by the
 // Vite dev proxy and the Docker nginx reverse proxy). Set VITE_API_BASE at build
-// time to point a deployed frontend at a separately hosted backend.
-const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? '/api';
+// time to point a deployed frontend at a separately hosted backend. A trailing
+// slash is trimmed so `${API_BASE}/health` never becomes `//health`.
+const API_BASE = (
+  (import.meta.env.VITE_API_BASE as string | undefined) ?? '/api'
+).replace(/\/+$/, '');
 const REQUEST_TIMEOUT_MS = 8000;
 
 /** Map an ApiError code to an i18n key for user-facing messages. */

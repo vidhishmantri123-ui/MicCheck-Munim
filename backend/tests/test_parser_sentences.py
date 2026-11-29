@@ -39,3 +39,25 @@ def test_parser_amount(case: dict) -> None:
         f"  Expected amount: {expected_amount}\n"
         f"  Got amount:      {got_amount}"
     )
+
+
+def test_parser_compound_splits_actions() -> None:
+    result = parse(
+        text="Sharma ji ke 200 udhaar aur Patil ne 500 diye",
+        db_customers=[],
+        db_items=[],
+    )
+    assert [a.intent for a in result.actions] == ["udhaar", "repayment"]
+    assert result.actions[0].params.amount == 200
+    assert result.actions[1].params.amount == 500
+
+
+def test_parser_compound_serializes_without_circular_reference() -> None:
+    result = parse(
+        text="Sharma ji ke 200 udhaar aur Patil ne 500 diye",
+        db_customers=[],
+        db_items=[],
+    )
+    dumped = result.model_dump_json()
+    assert '"udhaar"' in dumped
+    assert '"repayment"' in dumped

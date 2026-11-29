@@ -247,7 +247,8 @@ def parse(
     if not actions:
         return _parse_single(text, db_customers, db_items)
     actions = _attach_credit_items(actions, segments, db_items)
-    primary = actions[0]
+    # Top-level mirrors the first action but must not contain itself.
+    primary = actions[0].model_copy()
     primary.actions = actions
     return primary
 

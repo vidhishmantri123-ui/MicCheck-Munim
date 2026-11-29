@@ -20,6 +20,7 @@
 
   "ledger.totalOutstanding": "Total outstanding",
   "ledger.customers": "customers",
+  "ledger.owing": "owe money",
   "ledger.owes": "owes",
   "ledger.clear": "Clear",
   "ledger.advance": "Advance",
@@ -155,6 +156,9 @@
   "confirm.repayment": "{name} paid {amount} rupees. Is that right?",
   "confirm.expense": "Expense: {label}, {amount} rupees. Is that right?",
   "confirm.stock_in": "{quantity} {unit} of {item} received. Is that right?",
+  "confirm.stock_in.cost": "{quantity} {unit} of {item} received for {cost} rupees. Is that right?",
+  "confirm.priceLabel": "Price paid (₹)",
+  "confirm.priceHelp": "Leave empty if you don't want to add an expense",
   "confirm.stock_out": "{quantity} {unit} of {item} sold. Is that right?",
 
   "commit.udhaar.done": "Saved. {name} now owes {balance} rupees.",
@@ -163,6 +167,7 @@
   "commit.expense.done": "Saved expense {label} for {amount} rupees.",
   "commit.stock_in.done": "Added {quantity} {unit} of {item}. Stock now {stock} {unit}.",
   "commit.stock_out.done": "Removed {quantity} {unit} of {item}. Stock now {stock} {unit}.",
+  "commit.batch.done": "Saved {n} entries.",
   "commit.unknown": "Done.",
 
   "query.balance": "{name} owes {balance} rupees.",

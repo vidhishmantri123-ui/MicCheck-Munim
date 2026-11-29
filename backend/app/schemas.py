@@ -47,6 +47,9 @@ class ParseParams(BaseModel):
     item: Optional[ItemParam] = None
     quantity: Optional[float] = None
     unit: Optional[str] = None
+    cost: Optional[float] = None            # total purchase cost (rupees)
+    unit_cost: Optional[float] = None       # per-unit price (rupees)
+    items: Optional[list[dict[str, Any]]] = None  # goods on credit
 
 
 class ConfirmInfo(BaseModel):
@@ -76,6 +79,7 @@ class ParseResponse(BaseModel):
     candidates: list[Candidate] = []
     needs_confirmation: bool
     confirm: Optional[ConfirmInfo] = None
+    actions: list["ParseResponse"] = []
 
 
 # ---------------------------------------------------------------------------
@@ -84,12 +88,15 @@ class ParseResponse(BaseModel):
 
 class CommitRequest(BaseModel):
     request_id: UUID
-    intent: str
-    params: dict[str, Any]
+    intent: Optional[str] = None
+    params: Optional[dict[str, Any]] = None
+    actions: Optional[list[dict[str, Any]]] = None
 
     @field_validator("params")
     @classmethod
     def _check_params(cls, v: dict) -> dict:
+        if v is None:
+            return v
         # Amount validation
         if "amount" in v and v["amount"] is not None:
             amt = float(v["amount"])
@@ -153,6 +160,7 @@ class CustomerRow(BaseModel):
 class CustomersResponse(BaseModel):
     customers: list[CustomerRow]
     total_outstanding: float
+    counts: Optional[dict[str, int]] = None
 
 
 class ItemRow(BaseModel):
@@ -189,3 +197,6 @@ class ActivityItemRaw(BaseModel):
 
 class ActivityResponse(BaseModel):
     items: list[ActivityItemRaw]
+
+
+ParseResponse.model_rebuild()

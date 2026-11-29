@@ -1,7 +1,8 @@
--- Munim database schema v2
+-- Munim database schema v3
 -- Apply with init_db(); uses CREATE TABLE IF NOT EXISTS for idempotency.
+-- Existing v2 databases upgrade in place via guarded ALTERs in db.init_db.
 
-PRAGMA user_version = 2;
+PRAGMA user_version = 3;
 
 CREATE TABLE IF NOT EXISTS meta (
     key   TEXT PRIMARY KEY,
@@ -32,6 +33,8 @@ CREATE TABLE IF NOT EXISTS expenses (
     label            TEXT NOT NULL,
     normalized_label TEXT NOT NULL,
     amount_paise     INTEGER NOT NULL CHECK(amount_paise > 0),
+    kind             TEXT NOT NULL DEFAULT 'general' CHECK(kind IN ('general','stock')),
+    stock_movement_id INTEGER NULL REFERENCES stock_movements(id),
     created_at       TEXT NOT NULL
 );
 
@@ -52,6 +55,7 @@ CREATE TABLE IF NOT EXISTS stock_movements (
     item_id    INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
     delta      REAL NOT NULL,
     reason     TEXT NOT NULL CHECK(reason IN ('in', 'out')),
+    cost_paise INTEGER NULL,
     created_at TEXT NOT NULL
 );
 

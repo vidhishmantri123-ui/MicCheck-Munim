@@ -142,11 +142,155 @@ def _entity_signals(
     return has_item, has_customer, has_quantity
 
 
+# Tokens that mark a number as money (total cost) when adjacent.
+_TOTAL_MONEY_CUES = {"rupee", "ka", "में", "chi", "for", "worth", "total",
+                     "kharida", "kharidi", "kharidya", "pan"}
+# Tokens that mark a per-unit price when following the number.
+_UNIT_PRICE_CUES = {"per", "प्रति"}
+
+
+def _is_number_token(tok: str) -> bool:
+    return bool(re.match(r"^\d+(\.\d+)?$", tok))
+
+
+def _extract_cost(
+    remaining: list[str], quantity: float | None
+) -> tuple[float | None, float | None, list[str]]:
+    """
+    Pull an optional purchase cost out of the leftover tokens for a stock_in.
+    Returns (total_cost_rupees, unit_cost_rupees, remaining_without_cost).
+    A number next to a money cue is the total; a number before a unit word is a
+    per-unit price (total = unit_price * quantity).
+    """
+    cost: float | None = None
+    unit_cost: float | None = None
+    out: list[str] = []
+    i = 0
+    n = len(remaining)
+    has_per = "per" in remaining or "प्रति" in remaining
+    while i < n:
+        tok = remaining[i]
+        if _is_number_token(tok):
+            prev = remaining[i - 1] if i > 0 else ""
+            nxt = remaining[i + 1] if i + 1 < n else ""
+            value = float(tok)
+            is_unit = has_per or nxt in UNIT_ALIASES or prev in _UNIT_PRICE_CUES
+            is_total = prev in _TOTAL_MONEY_CUES or nxt in _TOTAL_MONEY_CUES
+            if is_unit and unit_cost is None:
+                unit_cost = value
+                i += 1
+                continue
+            if is_total and cost is None:
+                cost = value
+                if nxt == "rupee":
+                    i += 1
+                i += 1
+                continue
+        out.append(tok)
+        i += 1
+    if unit_cost is not None and quantity is not None and cost is None:
+        cost = unit_cost * quantity
+    return cost, unit_cost, out
+
+
 # ---------------------------------------------------------------------------
 # Public entry point
 # ---------------------------------------------------------------------------
 
+CONJUNCTIONS = frozenset({
+    "aur", "और", "ani", "आणि", "तसेच", "and", "also", "plus", "सोबत", "saath",
+})
+
+
+def _split_segments(tokens: list[str]) -> list[list[str]]:
+    """Split a token stream at conjunctions into independent segments."""
+    segments: list[list[str]] = []
+    current: list[str] = []
+    for tok in tokens:
+        if tok in CONJUNCTIONS:
+            if current:
+                segments.append(current)
+                current = []
+        else:
+            current.append(tok)
+    if current:
+        segments.append(current)
+    return segments
+
+
 def parse(
+    text: str,
+    db_customers: list[dict],
+    db_items: list[dict],
+    expect: str | None = None,
+    context: dict | None = None,
+) -> ParseResponse:
+    """
+    Full parse pipeline. Splits compound sentences into multiple actions; the
+    top-level fields mirror the first action for backward compatibility.
+    """
+    normalized = normalize_text(text)
+    tokens = tokenize(normalized)
+
+    if expect and context:
+        return _parse_followup(text, normalized, tokens, expect, context, db_customers, db_items)
+
+    segments = _split_segments(tokens)
+    if len(segments) <= 1:
+        return _parse_single(text, db_customers, db_items)
+
+    actions = [
+        _parse_single(" ".join(seg), db_customers, db_items)
+        for seg in segments
+        if seg
+    ]
+    if not actions:
+        return _parse_single(text, db_customers, db_items)
+    actions = _attach_credit_items(actions, segments, db_items)
+    primary = actions[0]
+    primary.actions = actions
+    return primary
+
+
+def _attach_credit_items(actions, segments, db_items):
+    """
+    A later segment with item+quantity but no person/intent attaches to the
+    preceding udhaar as goods taken on credit. Item-less unknown segments are
+    dropped (counted as "not understood").
+    """
+    merged = []
+    for idx, action in enumerate(actions):
+        if (
+            idx > 0
+            and action.intent == "unknown"
+            and merged
+            and merged[-1].intent == "udhaar"
+        ):
+            seg_tokens = segments[idx] if idx < len(segments) else []
+            name_tokens = _extract_name_tokens(seg_tokens)
+            item_name = next((lookup_item(t) for t in name_tokens if lookup_item(t)), None)
+            qty = None
+            unit = "unit"
+            for t in seg_tokens:
+                if _is_number_token(t):
+                    qty = float(t)
+                canon = UNIT_ALIASES.get(t)
+                if canon:
+                    unit = canon
+            if item_name and qty is not None:
+                prev = merged[-1]
+                items = list(prev.params.items or [])
+                items.append({"item": item_name, "quantity": qty, "unit": unit})
+                prev.params.items = items
+                # Keep udhaar confirmed only if it already has an amount.
+                continue
+            # Unknown, no item → drop silently (not understood).
+            continue
+        merged.append(action)
+    return merged or actions
+
+
+def _parse_single(
     text: str,
     db_customers: list[dict],
     db_items: list[dict],
@@ -228,6 +372,12 @@ def parse(
                 missing.append("amount")
 
     elif intent in ("stock_in", "stock_out"):
+        # Extract an optional purchase cost for stock_in before name extraction.
+        cost: float | None = None
+        unit_cost: float | None = None
+        if intent == "stock_in":
+            cost, unit_cost, remaining = _extract_cost(remaining, amount_rupees)
+
         # Need an item + quantity + unit
         name_tokens = _extract_name_tokens(remaining)
         item_name_str = " ".join(name_tokens) if name_tokens else ""
@@ -261,6 +411,11 @@ def parse(
             missing.append("quantity")
 
         params.unit = unit
+        if intent == "stock_in":
+            if cost is not None:
+                params.cost = cost
+            if unit_cost is not None:
+                params.unit_cost = unit_cost
 
     elif intent == "expense":
         if amount_rupees is not None:
@@ -445,6 +600,9 @@ def _build_confirm(intent: str, params: ParseParams) -> ConfirmInfo | None:
     if params.quantity is not None:
         cp["quantity"] = params.quantity
         cp["unit"] = params.unit or "unit"
+    if intent == "stock_in" and params.cost is not None:
+        cp["cost"] = params.cost
+        key = "confirm.stock_in.cost"
     return ConfirmInfo(key=key, params=cp)
 
 

@@ -60,7 +60,21 @@ def list_customers(q: str = Query(default="", alias="q")) -> CustomersResponse:
         rows.sort(key=lambda r: r.balance, reverse=True)
         total_outstanding = paise_to_rupees(max(0, total_outstanding_row[0]))
 
-    return CustomersResponse(customers=rows, total_outstanding=total_outstanding)
+        # Counts are over ALL customers, independent of the search filter.
+        total_customers = conn.execute(
+            "SELECT COUNT(*) FROM customers"
+        ).fetchone()[0]
+        owing = conn.execute(
+            "SELECT COUNT(*) FROM customers c WHERE ("
+            "SELECT COALESCE(SUM(CASE WHEN type='credit' THEN amount_paise ELSE -amount_paise END),0)"
+            " FROM transactions WHERE customer_id=c.id) > 0"
+        ).fetchone()[0]
+
+    return CustomersResponse(
+        customers=rows,
+        total_outstanding=total_outstanding,
+        counts={"customers": total_customers, "owing": owing},
+    )
 
 
 @router.get("/stock", response_model=StockResponse)

@@ -48,8 +48,31 @@ def db_write(db_path: str | None = None) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+def _column_names(conn: sqlite3.Connection, table: str) -> set[str]:
+    rows = conn.execute(f"PRAGMA table_info({table})").fetchall()
+    return {r[1] for r in rows}
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Guarded, in-place upgrades so existing Docker volumes survive."""
+    # stock_movements.cost_paise
+    if "cost_paise" not in _column_names(conn, "stock_movements"):
+        conn.execute("ALTER TABLE stock_movements ADD COLUMN cost_paise INTEGER NULL")
+    # expenses.kind + expenses.stock_movement_id
+    exp_cols = _column_names(conn, "expenses")
+    if "kind" not in exp_cols:
+        conn.execute(
+            "ALTER TABLE expenses ADD COLUMN kind TEXT NOT NULL DEFAULT 'general'"
+        )
+    if "stock_movement_id" not in exp_cols:
+        conn.execute(
+            "ALTER TABLE expenses ADD COLUMN stock_movement_id INTEGER NULL"
+        )
+    conn.execute("PRAGMA user_version = 3;")
+
+
 def init_db(db_path: str | None = None) -> None:
-    """Apply schema.sql to the database (idempotent)."""
+    """Apply schema.sql to the database (idempotent) and run in-place migrations."""
     schema_path = Path(__file__).parent / "schema.sql"
     sql = schema_path.read_text(encoding="utf-8")
 
@@ -57,8 +80,9 @@ def init_db(db_path: str | None = None) -> None:
     try:
         # Execute each statement separately (sqlite3 doesn't support executescript in WAL mode easily)
         conn.executescript(sql)
+        _migrate(conn)
         conn.execute(
-            "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', '2');"
+            "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', '3');"
         )
         conn.commit()
     finally:

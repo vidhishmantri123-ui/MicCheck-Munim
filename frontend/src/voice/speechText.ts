@@ -11,6 +11,7 @@ const MONEY_KEYS = new Set([
   'expenses',
   'credit_given',
   'net',
+  'cost',
 ]);
 
 /** Currency words that must appear at most once in a spoken string. */

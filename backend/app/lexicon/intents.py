@@ -25,12 +25,13 @@ INTENT_KEYWORDS: dict[str, list[str]] = {
         "payment", "pay kiya",
     ],
     "stock_in": [
-        "aaya", "aai", "stock aaya", "maal aaya",
+        "aaya", "aai", "aayi", "aaye", "stock aaya", "maal aaya",
         "stock in", "stocked", "in", "added",
         "kilo aaya", "kilo mila",
         "received", "mila", "mil gaya",
         "bhar", "bhara", "replenish",
-        "kharida", "purchase", "kharid",
+        "kharida", "kharidi", "kharidya", "purchase", "kharid", "liya", "lene",
+        "आला", "आली", "आले", "मिळाला", "खरेदी", "आणला", "आणली", "आणले",
     ],
     "stock_out": [
         "becha", "bechi", "bece",

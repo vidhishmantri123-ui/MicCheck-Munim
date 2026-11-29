@@ -87,7 +87,7 @@ interface VoiceContextValue {
   toggleVoiceReplies: () => void;
   micTap: () => void;
   submitText: (text: string) => void;
-  confirmYes: () => void;
+  confirmYes: (cost?: number) => void;
   confirmNo: () => void;
   selectCandidate: (candidate: Candidate) => void;
   retryCommit: () => void;
@@ -344,7 +344,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   );
 
   const doCommit = useCallback(
-    async (pending: PendingCard) => {
+    async (pending: PendingCard, cost?: number) => {
       if (committingRef.current) return;
       committingRef.current = true;
       dispatch({ type: 'CONFIRM_YES' });
@@ -352,12 +352,16 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
+      const params: Record<string, unknown> = { ...pending.params };
+      if (pending.intent === 'stock_in' && cost && cost > 0) {
+        params.cost = cost;
+      }
       try {
         const resp = await apiCommit(
           {
             request_id: pending.request_id,
             intent: pending.intent,
-            params: pending.params as Record<string, unknown>,
+            params,
           },
           controller.signal,
         );
@@ -420,11 +424,11 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     [refresh, say],
   );
 
-  const confirmYes = useCallback(() => {
+  const confirmYes = useCallback((cost?: number) => {
     const pending = cardRef.current;
     if (!pending || committingRef.current || statusRef.current === 'committing')
       return;
-    void doCommit(pending);
+    void doCommit(pending, cost);
   }, [doCommit]);
 
   const confirmNo = useCallback(() => {

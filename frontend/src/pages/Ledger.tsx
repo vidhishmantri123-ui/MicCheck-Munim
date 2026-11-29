@@ -79,7 +79,8 @@ export function Ledger() {
   };
 
   const customers = data?.customers ?? [];
-  const owing = customers.filter((c) => c.balance > 0).length;
+  const totalCustomers = data?.counts?.customers ?? customers.length;
+  const owing = data?.counts?.owing ?? customers.filter((c) => c.balance > 0).length;
 
   return (
     <div className="space-y-4 pb-8">
@@ -96,7 +97,7 @@ export function Ledger() {
           {formatINR(data?.total_outstanding ?? 0)}
         </p>
         <p className="mt-1 text-sm text-owed/80">
-          {owing} {t('ledger.customers')}
+          {totalCustomers} {t('ledger.customers')} · {owing} {t('ledger.owing')}
         </p>
       </Card>
 

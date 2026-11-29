@@ -100,11 +100,19 @@ def add_transaction(
 # Expenses
 # ---------------------------------------------------------------------------
 
-def add_expense(conn: sqlite3.Connection, label: str, amount_paise: int) -> dict[str, Any]:
+def add_expense(
+    conn: sqlite3.Connection,
+    label: str,
+    amount_paise: int,
+    kind: str = "general",
+    stock_movement_id: int | None = None,
+) -> dict[str, Any]:
     normalized = _normalize_name(label)
     ts = now_utc_str()
     cur = conn.execute(
-        "INSERT INTO expenses(label, normalized_label, amount_paise, created_at) VALUES (?, ?, ?, ?)",
-        (label.strip(), normalized, amount_paise, ts),
+        "INSERT INTO expenses(label, normalized_label, amount_paise, kind, stock_movement_id, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (label.strip(), normalized, amount_paise, kind, stock_movement_id, ts),
     )
-    return {"id": cur.lastrowid, "label": label.strip(), "amount_paise": amount_paise, "created_at": ts}
+    return {"id": cur.lastrowid, "label": label.strip(), "amount_paise": amount_paise,
+            "kind": kind, "stock_movement_id": stock_movement_id, "created_at": ts}

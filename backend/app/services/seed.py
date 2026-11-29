@@ -57,7 +57,7 @@ def has_data(conn: sqlite3.Connection) -> bool:
 
 
 def wipe_all(conn: sqlite3.Connection) -> None:
-    for tbl in ("stock_movements", "items", "expenses", "transactions", "customers", "idempotency"):
+    for tbl in ("expenses", "stock_movements", "items", "transactions", "customers", "idempotency"):
         conn.execute(f"DELETE FROM {tbl}")
 
 
@@ -79,13 +79,24 @@ def seed(conn: sqlite3.Connection, replace: bool = False) -> dict:
             add_transaction(conn, c["id"], "repayment", 50000)
 
     # Items + stock
+    # A few arrivals carry a purchase cost so they show up as stock expenses.
+    stock_costs = {"Atta": 40000, "Chawal": 30000, "Dal": 15000}  # ₹400/₹300/₹150
     for name, unit, qty, threshold in DEMO_ITEMS:
         item = get_or_create_item(conn, name, unit, threshold)
         conn.execute("UPDATE items SET quantity = ? WHERE id = ?", (qty, item["id"]))
-        conn.execute(
+        cur = conn.execute(
             "INSERT INTO stock_movements(item_id, delta, reason, created_at) VALUES (?, ?, 'in', ?)",
             (item["id"], qty, now_utc_str()),
         )
+        cost = stock_costs.get(name)
+        if cost:
+            add_expense(
+                conn,
+                f"Stock: {name} {qty:g} {unit}",
+                cost,
+                kind="stock",
+                stock_movement_id=cur.lastrowid,
+            )
 
     # Expenses
     for label, amount_paise in DEMO_EXPENSES:

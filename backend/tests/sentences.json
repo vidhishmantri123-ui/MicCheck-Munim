@@ -53,5 +53,17 @@
   {"text": "Ramesh ne 500 rupaye wapas kiye", "expected_intent": "repayment", "expected_params": {"amount": 500}},
   {"text": "bijli ka bill 300 rupaye", "expected_intent": "expense", "expected_params": {"amount": 300}},
   {"text": "10 kilo atta aaya", "expected_intent": "stock_in", "expected_params": {"amount": 10}},
-  {"text": "aaj ka hisaab", "expected_intent": "query_summary"}
+  {"text": "aaj ka hisaab", "expected_intent": "query_summary"},
+
+  {"text": "atta 10 kilo aaya 400 ka", "expected_intent": "stock_in", "expected_params": {"amount": 10, "cost": 400}},
+  {"text": "10 kilo atta 400 rupaye mein kharida", "expected_intent": "stock_in", "expected_params": {"amount": 10, "cost": 400}},
+  {"text": "cheeni 5 kilo 45 rupaye kilo aayi", "expected_intent": "stock_in", "expected_params": {"amount": 5, "cost": 225}},
+  {"text": "तांदूळ 5 किलो आला 300 रुपये", "expected_intent": "stock_in", "expected_params": {"amount": 5, "cost": 300}},
+  {"text": "received 10 kg rice for 500", "expected_intent": "stock_in", "expected_params": {"amount": 10, "cost": 500}},
+  {"text": "5 kilo cheeni 90 rupaye worth aayi", "expected_intent": "stock_in", "expected_params": {"amount": 5, "cost": 90}},
+  {"text": "दूध 2 लिटर 50 रुपये मध्ये आणला", "expected_intent": "stock_in", "expected_params": {"amount": 2, "cost": 50}},
+  {"text": "2 litre tel 40 rupaye per litre aaya", "expected_intent": "stock_in", "expected_params": {"amount": 2, "cost": 80}},
+  {"text": "10 kilo atta aaya", "expected_intent": "stock_in", "expected_params": {"amount": 10}},
+  {"text": "5 kilo chawal aaya", "expected_intent": "stock_in", "expected_params": {"amount": 5}},
+  {"text": "2 litre doodh aaya", "expected_intent": "stock_in", "expected_params": {"amount": 2}}
 ]

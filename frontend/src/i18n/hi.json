@@ -20,6 +20,7 @@
 
   "ledger.totalOutstanding": "कुल बकाया",
   "ledger.customers": "ग्राहक",
+  "ledger.owing": "बकाया",
   "ledger.owes": "बकाया",
   "ledger.clear": "साफ़",
   "ledger.advance": "एडवांस",
@@ -155,6 +156,9 @@
   "confirm.repayment": "{name} ने {amount} रुपये दिए, सही है?",
   "confirm.expense": "खर्चा: {label}, {amount} रुपये, सही है?",
   "confirm.stock_in": "{item} {quantity} {unit} आया, सही है?",
+  "confirm.stock_in.cost": "{item} {quantity} {unit} आया, {cost} रुपये का खर्चा, सही है?",
+  "confirm.priceLabel": "दिया गया मूल्य (₹)",
+  "confirm.priceHelp": "अगर आप खर्चा जोड़ना नहीं चाहते तो खाली छोड़ दें",
   "confirm.stock_out": "{item} {quantity} {unit} बिका, सही है?",
 
   "commit.udhaar.done": "सेव हो गया। {name} का कुल बाकी {balance} रुपये है।",
@@ -163,6 +167,7 @@
   "commit.expense.done": "खर्चा सेव हो गया {label} {amount} रुपये।",
   "commit.stock_in.done": "{item} के {quantity} {unit} जोड़े गए। स्टॉक अब {stock} {unit}।",
   "commit.stock_out.done": "{item} के {quantity} {unit} हटाए गए। स्टॉक अब {stock} {unit}।",
+  "commit.batch.done": "{n} एंट्री सहेजी गईं।",
   "commit.unknown": "हो गया।",
 
   "query.balance": "{name} का {balance} रुपये बाकी है।",

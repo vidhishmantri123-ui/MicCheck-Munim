@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Check, Loader2, X } from 'lucide-react';
 import { useT } from '../i18n/I18nProvider';
 import { useVoice } from '../voice/VoiceProvider';
@@ -22,6 +23,7 @@ const CHIP: Record<string, string> = {
 export function ConfirmationCard() {
   const { t } = useT();
   const { card, status, confirmYes, confirmNo } = useVoice();
+  const [price, setPrice] = useState('');
   if (!card) return null;
 
   const { intent, confirm } = card;
@@ -37,6 +39,15 @@ export function ConfirmationCard() {
         : typeof p.label === 'string'
           ? p.label
           : '';
+
+  const handleYes = () => {
+    if (intent === 'stock_in' && price.trim() !== '') {
+      const value = Number(price);
+      confirmYes(Number.isFinite(value) && value > 0 ? value : undefined);
+    } else {
+      confirmYes();
+    }
+  };
 
   return (
     <div
@@ -71,6 +82,24 @@ export function ConfirmationCard() {
         )}
       </div>
 
+      {intent === 'stock_in' && (
+        <div className="mb-4">
+          <label className="block text-sm font-medium text-muted mb-1">
+            {t('confirm.priceLabel')}
+          </label>
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            placeholder="₹"
+            className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          />
+          <p className="mt-1 text-xs text-muted">{t('confirm.priceHelp')}</p>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-2 sm:flex sm:max-w-md">
         <button
           type="button"
@@ -83,7 +112,7 @@ export function ConfirmationCard() {
         </button>
         <button
           type="button"
-          onClick={confirmYes}
+          onClick={handleYes}
           disabled={busy}
           aria-busy={busy}
           className="min-h-[48px] min-w-0 inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-white font-semibold hover:bg-primary-dark disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"

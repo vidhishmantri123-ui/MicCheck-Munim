@@ -48,10 +48,12 @@ def add_stock(
     item_id: int,
     qty: float,
     spoken_unit: str,
+    cost_paise: int | None = None,
 ) -> tuple[dict[str, Any], str | None]:
     """
     Add stock to an item.
     Returns (updated_item, warning_or_None).
+    The created movement id is attached to the item dict as "_movement_id".
     Converts units if possible; otherwise keeps item's unit and warns.
     """
     item = get_item(conn, item_id)
@@ -71,11 +73,12 @@ def add_stock(
     ts = now_utc_str()
     new_qty = item["quantity"] + delta
     conn.execute("UPDATE items SET quantity = ? WHERE id = ?", (new_qty, item_id))
-    conn.execute(
-        "INSERT INTO stock_movements(item_id, delta, reason, created_at) VALUES (?, ?, 'in', ?)",
-        (item_id, delta, ts),
+    cur = conn.execute(
+        "INSERT INTO stock_movements(item_id, delta, reason, cost_paise, created_at) VALUES (?, ?, 'in', ?, ?)",
+        (item_id, delta, cost_paise, ts),
     )
     item["quantity"] = new_qty
+    item["_movement_id"] = cur.lastrowid
     return item, warning
 
 

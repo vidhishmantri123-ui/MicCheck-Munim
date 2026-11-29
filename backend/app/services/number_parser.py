@@ -92,19 +92,25 @@ def extract_amount(tokens: list[str]) -> tuple[int | None, list[str]]:
     best_value: int | None = None
     best_start = -1
     best_end = -1
+    best_span = -1
 
     n = len(tokens)
     for start in range(n):
         if tokens[start] == "rupee":
             continue
         for end in range(start + 1, min(start + 8, n) + 1):
-            chunk = [t for t in tokens[start:end] if t != "rupee"]
+            raw = tokens[start:end]
+            chunk = [t for t in raw if t != "rupee"]
             val = parse_number_tokens(chunk)
             if val is not None and val > 0:
-                if best_value is None or (end - start) > (best_end - best_start):
+                # Span counts only real (non-rupee) tokens so a trailing
+                # "rupee" does not make a price outrank the quantity.
+                span = (end - start) - (1 if "rupee" in raw else 0)
+                if span > best_span:
                     best_value = val
                     best_start = start
                     best_end = end
+                    best_span = span
 
     if best_value is None:
         return None, tokens

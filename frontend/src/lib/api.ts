@@ -319,8 +319,12 @@ export function getActivity(
   return apiFetch<ActivityResponse>(`/activity?limit=${limit}`, { signal });
 }
 
-export function seed(replace = false, signal?: AbortSignal): Promise<{ ok: boolean }> {
-  return apiFetch<{ ok: boolean }>(`/seed?replace=${replace}`, {
+export function seed(
+  replace = false,
+  profile = 'default',
+  signal?: AbortSignal,
+): Promise<{ ok: boolean }> {
+  return apiFetch<{ ok: boolean }>(`/seed?replace=${replace}&profile=${profile}`, {
     method: 'POST',
     signal,
   });

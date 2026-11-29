@@ -10,9 +10,9 @@ router = APIRouter(prefix="/api", tags=["admin"])
 
 
 @router.post("/seed")
-def seed_db(replace: bool = Query(default=False)) -> dict:
+def seed_db(replace: bool = Query(default=False), profile: str = Query(default="default")) -> dict:
     with db_write() as conn:
-        result = seed(conn, replace=replace)
+        result = seed(conn, replace=replace, profile=profile)
     return {"ok": True, "seeded": result}
 
 

@@ -200,6 +200,7 @@
   "settings.voiceReplies": "आवाज़ जवाब",
   "settings.speed": "बोलने की गति",
   "settings.resetDemo": "डेमो डेटा रीसेट करें",
+  "settings.loadAiDemo": "एआई डेमो लोड करें",
   "settings.resetTitle": "सारा डेटा रीसेट करें?",
   "settings.resetWarning": "इससे हर ग्राहक, चीज़ और एंट्री हमेशा के लिए मिट जाएगी। इसे वापस नहीं लाया जा सकता।",
   "settings.resetConfirm": "हाँ, सब कुछ रीसेट करें",

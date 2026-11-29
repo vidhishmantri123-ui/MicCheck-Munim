@@ -200,6 +200,7 @@
   "settings.voiceReplies": "Voice replies",
   "settings.speed": "Speech speed",
   "settings.resetDemo": "Reset demo data",
+  "settings.loadAiDemo": "Load AI demo",
   "settings.resetTitle": "Reset all data?",
   "settings.resetWarning": "This permanently deletes every customer, item and entry. It cannot be undone.",
   "settings.resetConfirm": "Yes, reset everything",

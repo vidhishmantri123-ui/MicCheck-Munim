@@ -119,10 +119,10 @@ export function SettingsDialog({ open, onClose }: SettingsDialogProps) {
     setSpeechRate(clamped);
   };
 
-  const loadDemo = async () => {
+  const loadDemo = async (profile = 'default') => {
     setBusy(true);
     try {
-      await seed(true);
+      await seed(true, profile);
       refresh();
       flash('settings.demoLoaded');
     } catch (err) {
@@ -372,15 +372,26 @@ export function SettingsDialog({ open, onClose }: SettingsDialogProps) {
 
         {/* Demo data */}
         <section className="mb-5 space-y-2">
-          <button
-            type="button"
-            onClick={loadDemo}
-            disabled={busy}
-            className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-white font-medium hover:bg-primary-dark disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <RotateCcw size={16} aria-hidden="true" />
-            {t('common.loadDemo')}
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => loadDemo('default')}
+              disabled={busy}
+              className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-white font-medium hover:bg-primary-dark disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <RotateCcw size={16} aria-hidden="true" />
+              {t('common.loadDemo')}
+            </button>
+            <button
+              type="button"
+              onClick={() => loadDemo('ai')}
+              disabled={busy}
+              className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 rounded-xl border border-primary/40 bg-white text-primary font-medium hover:bg-primary-tint disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <Sparkles size={16} aria-hidden="true" />
+              {t('settings.loadAiDemo')}
+            </button>
+          </div>
 
           {!confirmReset ? (
             <button

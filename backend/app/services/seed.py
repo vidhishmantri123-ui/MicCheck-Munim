@@ -50,6 +50,30 @@ DEMO_EXPENSES = [
     ("Cleaning",          5000),   # ₹50
 ]
 
+# --- "ai" profile: a busier shop that shows off the AI text-to-data layer ---
+# Names mirror the AI example sentences (Sharma, Patil, Meena, Gupta, ...).
+DEMO2_CUSTOMERS = [
+    ("Sharma ji", "credit", 50000),     # ₹500 owed
+    ("Patil bhai", "credit", 120000),   # ₹1200 owed
+    ("Meena Tai", "credit", 20000),     # ₹200 owed
+    ("Gupta ji", "credit", 90000),      # ₹900 owed
+    ("Ramesh", "repayment", 0),         # settled
+    ("Suresh", "credit", 15000),        # ₹150 owed
+    ("Anil Kaka", "credit", 300000),    # ₹3000 owed
+    ("Kavya Ben", "repayment", 0),      # settled
+    ("Raju", "credit", 15000),          # ₹150 owed
+    ("Priya Patel", "credit", 45000),   # ₹450 owed
+]
+
+DEMO2_EXPENSES = [
+    ("Electricity bill", 120000),   # ₹1200
+    ("Shop rent",       200000),   # ₹2000
+    ("Packing material", 15000),   # ₹150
+    ("Transport",        30000),   # ₹300
+    ("Doodh purchase",   40000),   # ₹400
+    ("Cleaning",          5000),   # ₹50
+]
+
 
 def has_data(conn: sqlite3.Connection) -> bool:
     row = conn.execute("SELECT COUNT(*) FROM customers").fetchone()
@@ -61,15 +85,18 @@ def wipe_all(conn: sqlite3.Connection) -> None:
         conn.execute(f"DELETE FROM {tbl}")
 
 
-def seed(conn: sqlite3.Connection, replace: bool = False) -> dict:
+def seed(conn: sqlite3.Connection, replace: bool = False, profile: str = "default") -> dict:
     if has_data(conn) and not replace:
         raise conflict("not_empty", "Database already has data. Use replace=true to overwrite.")
 
     if replace:
         wipe_all(conn)
 
+    customers = DEMO2_CUSTOMERS if profile == "ai" else DEMO_CUSTOMERS
+    expenses = DEMO2_EXPENSES if profile == "ai" else DEMO_EXPENSES
+
     # Customers + transactions
-    for name, tx_type, amount_paise in DEMO_CUSTOMERS:
+    for name, tx_type, amount_paise in customers:
         c = get_or_create_customer(conn, name)
         if amount_paise > 0:
             add_transaction(conn, c["id"], tx_type, amount_paise)
@@ -99,11 +126,12 @@ def seed(conn: sqlite3.Connection, replace: bool = False) -> dict:
             )
 
     # Expenses
-    for label, amount_paise in DEMO_EXPENSES:
+    for label, amount_paise in expenses:
         add_expense(conn, label, amount_paise)
 
     return {
-        "customers": len(DEMO_CUSTOMERS),
+        "profile": profile,
+        "customers": len(customers),
         "items": len(DEMO_ITEMS),
-        "expenses": len(DEMO_EXPENSES),
+        "expenses": len(expenses),
     }

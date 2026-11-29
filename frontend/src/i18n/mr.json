@@ -177,6 +177,7 @@
   "settings.voiceReplies": "आवाज उत्तरे",
   "settings.speed": "बोलण्याचा वेग",
   "settings.resetDemo": "डेमो डेटा रीसेट करा",
+  "settings.loadAiDemo": "एआय डेमो लोड करा",
   "settings.resetTitle": "सर्व डेटा रीसेट करायचा?",
   "settings.resetWarning": "यामुळे प्रत्येक ग्राहक, वस्तू आणि नोंद कायमची हटेल. हे परत आणता येणार नाही.",
   "settings.resetConfirm": "होय, सर्व रीसेट करा",

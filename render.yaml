@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: munim-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    envVars:
+      # Writable path (Render free has no persistent disk; data resets on deploy).
+      - key: DB_PATH
+        value: /tmp/munim.db
+      # Comma-separated allowed frontend origins, or * to allow all.
+      - key: CORS_ORIGINS
+        value: "*"

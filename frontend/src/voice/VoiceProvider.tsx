@@ -19,7 +19,7 @@ import {
   type Intent,
   type ParseResponse,
 } from '../lib/api';
-import { useT, SPEECH_LANG_MAP } from '../i18n/I18nProvider';
+import { useT, SPEECH_LANG_MAP, type Language } from '../i18n/I18nProvider';
 import { useData } from '../data/DataProvider';
 import { buildSpoken } from './speechText';
 import { initialVoiceState, voiceReducer } from './voiceMachine';
@@ -64,6 +64,16 @@ export interface AnswerState {
   data?: Record<string, unknown> | null;
 }
 
+export type HeardOutcome = 'saved' | 'cancelled' | 'not_understood' | 'error' | 'pending';
+
+export interface HeardEntry {
+  id: number;
+  text: string;
+  lang: Language;
+  at: number;
+  outcome: HeardOutcome;
+}
+
 export interface ActivityEntry extends ActivityItem {
   _localId: string;
 }
@@ -84,6 +94,8 @@ interface VoiceContextValue {
   supported: boolean;
   voiceReplies: boolean;
   lastSpoken: { text: string; lang: string; voiceName: string | null; usedFallback: boolean } | null;
+  lastHeard: HeardEntry | null;
+  heard: HeardEntry[];
   toggleVoiceReplies: () => void;
   micTap: () => void;
   submitText: (text: string) => void;
@@ -117,6 +129,8 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
 
   const [interim, setInterim] = useState('');
   const [transcript, setTranscript] = useState('');
+  const [lastHeard, setLastHeard] = useState<HeardEntry | null>(null);
+  const [heard, setHeard] = useState<HeardEntry[]>([]);
   const [card, setCard] = useState<PendingCard | null>(null);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [answer, setAnswer] = useState<AnswerState | null>(null);
@@ -154,6 +168,31 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
 
   const { speak, cancel: cancelSpeech, speaking, voiceNote, lastSpoken, hasExactVoice } =
     useSpeechSynthesis();
+
+  const heardIdRef = useRef(0);
+  const recordHeard = useCallback((text: string, fromVoice: boolean) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    heardIdRef.current += 1;
+    const entry: HeardEntry = {
+      id: heardIdRef.current,
+      text: trimmed,
+      lang: langRef.current,
+      at: Date.now(),
+      outcome: 'pending',
+    };
+    setLastHeard(entry);
+    setHeard((prev) => [entry, ...prev].slice(0, 5));
+    // A new utterance replaces the bubble only when recognition produces text.
+    if (fromVoice) setTranscript(trimmed);
+  }, []);
+
+  const markHeard = useCallback((outcome: HeardOutcome) => {
+    setLastHeard((prev) => (prev ? { ...prev, outcome } : prev));
+    setHeard((prev) =>
+      prev.map((h, i) => (i === 0 && h.outcome === 'pending' ? { ...h, outcome } : h)),
+    );
+  }, []);
 
   useEffect(() => {
     setSoundsEnabled(voiceReplies);
@@ -314,6 +353,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
           pendingSlotRef.current = null;
           dispatch({ type: 'PARSE_OK', next: 'unknown' });
           setAnswer({ key: 'unknown.title', params: {} });
+          markHeard('not_understood');
           void say('ask.giveUp');
           return;
         }
@@ -338,9 +378,10 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       setCandidates([]);
       dispatch({ type: 'PARSE_OK', next: 'unknown' });
       setAnswer({ key: 'unknown.title', params: {} });
+      markHeard('not_understood');
       void say('unknown.title');
     },
-    [doQuery, reopenMicAfterSpeech, say],
+    [doQuery, reopenMicAfterSpeech, say, markHeard],
   );
 
   const doCommit = useCallback(
@@ -367,6 +408,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
         );
         playSuccess();
         setCard(null);
+        markHeard('saved');
         setWarning(resp.warning ?? null);
         dispatch({ type: 'COMMIT_OK' });
 
@@ -415,13 +457,14 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       } catch (err) {
         if ((err as Error).name === 'AbortError') return;
         playError();
+        markHeard('error');
         setError(errorKey(err));
         dispatch({ type: 'COMMIT_FAIL' });
       } finally {
         committingRef.current = false;
       }
     },
-    [refresh, say],
+    [refresh, say, markHeard],
   );
 
   const confirmYes = useCallback((cost?: number) => {
@@ -435,11 +478,12 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     setCard(null);
     setCandidates([]);
     setWarning(null);
+    markHeard('cancelled');
     dispatch({ type: 'CONFIRM_NO' });
     cancelSpeech();
     recognition.abort();
     void say('confirm.dismissed');
-  }, [cancelSpeech, recognition, say]);
+  }, [cancelSpeech, recognition, say, markHeard]);
 
   const selectCandidate = useCallback(
     (candidate: Candidate) => {
@@ -482,6 +526,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       }
       lastInputWasVoiceRef.current = false;
       setTranscript(raw);
+      recordHeard(text, false);
       setInterim('');
       setError(null);
       setHint(null);
@@ -528,12 +573,13 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       pendingSlotRef.current = null;
       void runParse(text);
     },
-    [runParse, selectCandidate],
+    [runParse, selectCandidate, recordHeard],
   );
 
   const handleUtterance = useCallback(
     (text: string, alternatives: string[], fromVoice: boolean) => {
       lastInputWasVoiceRef.current = fromVoice;
+      recordHeard(text, fromVoice);
       const currentStatus = statusRef.current;
 
       if (currentStatus === 'awaiting_confirmation' && cardRef.current) {
@@ -637,8 +683,11 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     setInterim('');
     setCard(null);
     setCandidates([]);
+    if (cardRef.current || statusRef.current === 'awaiting_confirmation') {
+      markHeard('cancelled');
+    }
     dispatch({ type: 'CANCEL' });
-  }, [cancelSpeech, recognition]);
+  }, [cancelSpeech, recognition, markHeard]);
 
   // Fake voice source.
   useEffect(() => {
@@ -686,6 +735,8 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       supported: recognition.supported,
       voiceReplies,
       lastSpoken,
+      lastHeard,
+      heard,
       toggleVoiceReplies,
       micTap,
       submitText,
@@ -715,6 +766,8 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       recognition.supported,
       voiceReplies,
       lastSpoken,
+      lastHeard,
+      heard,
       toggleVoiceReplies,
       micTap,
       submitText,

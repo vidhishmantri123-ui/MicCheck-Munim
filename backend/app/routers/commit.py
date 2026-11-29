@@ -44,13 +44,14 @@ def _commit_one(conn, intent: str, params: dict) -> dict:
 
     if intent == "udhaar":
         amount = params.get("amount")
+        items = params.get("items") or []
         customer_data = params.get("customer", {})
-        if not amount or amount <= 0:
+        if (not amount or amount <= 0) and not items:
             raise bad_request("invalid_amount", "Amount must be > 0")
         if not customer_data or not customer_data.get("name"):
             raise bad_request("missing_customer", "Customer is required")
 
-        amount_paise = rupees_to_paise(float(amount))
+        amount_paise = rupees_to_paise(float(amount)) if amount else 0
         c = get_or_create_customer(conn, customer_data["name"], customer_data.get("is_new", False))
         tx = add_transaction(conn, c["id"], "credit", amount_paise, params.get("note", ""))
         balance_paise = customer_balance_paise(conn, c["id"])
@@ -89,20 +90,29 @@ def _commit_one(conn, intent: str, params: dict) -> dict:
 
         amount_paise = rupees_to_paise(float(amount))
         c = get_or_create_customer(conn, customer_data["name"])
-        tx = add_transaction(conn, c["id"], "repayment", amount_paise)
+        spoken = customer_data.get("spoken_name", c["name"])
+        outstanding_paise = customer_balance_paise(conn, c["id"])
+        # A repayment only reduces what is actually owed. Any excess is NOT
+        # stored as an advance: the balance stays put and the payment is just
+        # noted in recent activity.
+        applied_paise = min(amount_paise, outstanding_paise) if outstanding_paise > 0 else 0
+        if applied_paise > 0:
+            tx = add_transaction(conn, c["id"], "repayment", applied_paise)
+            tx_id = tx["id"]
+            created_at = tx["created_at"]
+        else:
+            tx_id = 0
+            created_at = ""
         balance_paise = customer_balance_paise(conn, c["id"])
         balance = paise_to_rupees(balance_paise)
-        spoken = customer_data.get("spoken_name", c["name"])
-        if balance_paise < 0:
-            warning = "overpaid"
-        result = {"transaction_id": tx["id"], "customer_id": c["id"],
+        result = {"transaction_id": tx_id, "customer_id": c["id"],
                   "balance": balance, "amount": paise_to_rupees(amount_paise)}
         answer = AnswerInfo(key="commit.repayment.done",
                             params={"name": spoken, "amount": paise_to_rupees(amount_paise), "balance": balance})
-        activity = ActivityItem(id=tx["id"], kind="repayment",
+        activity = ActivityItem(id=tx_id, kind="repayment",
                                 params={"customer": spoken, "customer_id": c["id"]},
                                 amount=paise_to_rupees(amount_paise),
-                                created_at=tx["created_at"])
+                                created_at=created_at)
 
     elif intent == "expense":
         amount = params.get("amount")

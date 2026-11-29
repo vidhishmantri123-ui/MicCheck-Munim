@@ -8,6 +8,9 @@ INTENT_KEYWORDS: dict[str, list[str]] = {
         "credit", "diya", "dena", "denge", "de diya",
         "baaki", "baki", "उधार दिया",
         "karj", "कर्ज",
+        # "Ramesh got 2 biscuits" / "Ramesh ne 2 biscuit gote" -> goods on credit
+        "got", "get", "lo", "gote", "ghetla", "gheun", "घेतला", "घेतली",
+        "ले गया", "ले liya",
     ],
     "repayment": [
         "wapas", "vapas", "واپس", "वापस", "wapasi", "wapsi",
@@ -41,15 +44,16 @@ INTENT_KEYWORDS: dict[str, list[str]] = {
         "diya",
     ],
     "query_balance": [
-        "kitna", "kitne", "कितना", "कितने",
-        "baaki", "baki", "balance", "bakiya",
+        "kitna", "kitne", "कितना", "कितने", "किती", "कितना आहे", "कितने आहे",
+        "baaki", "baki", "balance", "bakiya", "बाकी", "बाकी आहे",
         "udhaar kitna", "total",
-        "how much", "dues", "due", "owe", "owed",
+        "how much", "dues", "due", "owe", "owed", "देयक", "येते", "येणे",
     ],
     "query_summary": [
-        "aaj", "today", "आज",
-        "summary", "total aaj", "aaj ka",
-        "report", "din ka",
+        "aaj", "today", "आज", "आजचा", "आजचे", "आजची",
+        "summary", "total aaj", "aaj ka", "aajcha",
+        "report", "din ka", "दिवस",
+        "दाखवा", "दाखव", "दाखवणे", "हिशोब", "हिसोब", "show",
     ],
     "query_stock": [
         "stock", "kitna hai", "kitna bcha",

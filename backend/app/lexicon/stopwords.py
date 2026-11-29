@@ -17,7 +17,11 @@ STOPWORDS: frozenset[str] = frozenset({
     "hai", "hain", "tha", "the", "thi", "ho", "hoga",
     "ne", "yeh", "woh", "kya", "kaise", "kitna",
     "mera", "meri", "apna", "apni",
-    "aaj", "kal",
+    "aaj", "kal", "hi", "ही", "to", "toh",
+    # Query filler that must never leak into a customer name
+    # ("How much money is he yet to be paid?" -> no bogus name).
+    "much", "money", "yet", "owe", "owed", "due", "dues", "balance",
+    "please", "kindly", "about",
     # Marathi
     "che", "chi", "cha", "la", "na", "ani", "va",
     "ahe", "aahe", "hote", "hota",

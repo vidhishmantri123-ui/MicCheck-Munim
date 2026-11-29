@@ -57,5 +57,5 @@ def normalize_text(text: str) -> str:
 
 
 def tokenize(text: str) -> list[str]:
-    """Split normalized text into tokens."""
-    return text.split()
+    """Split normalized text into tokens (trailing '?' is not part of a word)."""
+    return [t for t in (tok.strip("?") for tok in text.split()) if t]

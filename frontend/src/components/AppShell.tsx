@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { useT } from '../i18n/I18nProvider';
 import { BottomTabBar } from './BottomTabBar';
 import { DebugBar } from './DebugBar';
-import { DrawerButton } from './Drawer';
 import { FakeVoicePanel } from './FakeVoicePanel';
 import { LanguageToggle } from './LanguageToggle';
 import { OfflineBanner } from './OfflineBanner';
+import { SettingsButton } from './SettingsDialog';
 import { Sidebar } from './Sidebar';
 import { StatusDot } from './StatusDot';
 
@@ -25,7 +25,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <div className="flex items-center gap-1">
           <LanguageToggle />
-          <DrawerButton />
+          <SettingsButton />
         </div>
       </header>
 

@@ -121,6 +121,28 @@ def _extract_name_tokens(tokens: list[str]) -> list[str]:
     return [t for t in tokens if t not in STOPWORDS and len(t) > 1 and t != "rupee"]
 
 
+def _extract_customer_tokens(tokens: list[str], db_items: list[dict] | None = None) -> list[str]:
+    """
+    Tokens that can form a customer name: drop stopwords, intent keywords and
+    known item words so "Ramesh paid maida" -> "ramesh" and
+    "How much does Anil Kaka owe me?" -> "anil kaka".
+    """
+    db_item_names = set()
+    for it in db_items or []:
+        if it.get("normalized_name"):
+            db_item_names.add(it["normalized_name"])
+        if it.get("name"):
+            db_item_names.add(it["name"].lower())
+    out: list[str] = []
+    for t in tokens:
+        if t in STOPWORDS or t in _ALL_KEYWORDS or len(t) <= 1 or t == "rupee":
+            continue
+        if lookup_item(t) is not None or t in db_item_names:
+            continue
+        out.append(t)
+    return out
+
+
 def _entity_signals(
     remaining: list[str], unit: str, amount: int | None
 ) -> tuple[bool, bool, bool]:
@@ -145,6 +167,22 @@ def _entity_signals(
 # Tokens that mark a number as money (total cost) when adjacent.
 _TOTAL_MONEY_CUES = {"rupee", "ka", "में", "chi", "for", "worth", "total",
                      "kharida", "kharidi", "kharidya", "pan"}
+# Tokens that mark the amount as money (not a quantity) in a credit sentence.
+_MONEY_CUES = {"rupee", "rupees", "₹", "ka", "ke", "for", "worth", "total",
+               "में", "chi", "diye", "diya", "wapas", "vapas", "paid", "pay",
+               "jama", "collect", "mila"}
+
+
+def _find_item_in_tokens(tokens: list[str]) -> str | None:
+    for t in tokens:
+        name = lookup_item(t)
+        if name:
+            return name
+    return None
+
+
+def _has_money_cue(tokens: list[str]) -> bool:
+    return any(t in _MONEY_CUES for t in tokens)
 # Tokens that mark a per-unit price when following the number.
 _UNIT_PRICE_CUES = {"per", "प्रति"}
 
@@ -332,6 +370,18 @@ def _parse_single(
     )
     intent, raw_confidence = _pick_intent(intent_scores)
 
+    # Fallback: "<person> <item> <qty>" with no money cue = goods on credit
+    # ("Ramesh ko 2 biscuit"). Only when nothing else matched.
+    if (
+        intent == "unknown"
+        and has_item
+        and has_customer
+        and has_quantity
+        and not _has_money_cue(tokens)
+    ):
+        intent = "udhaar"
+        raw_confidence = 0.6
+
     # --- Stage 4: extract entities ---
     params = ParseParams()
     missing: list[str] = []
@@ -339,7 +389,7 @@ def _parse_single(
 
     if intent in ("udhaar", "repayment", "query_balance"):
         # Need a customer
-        name_tokens = _extract_name_tokens(remaining)
+        name_tokens = _extract_customer_tokens(remaining, db_items)
         if name_tokens:
             query_name = " ".join(name_tokens)
             best, cands, ambiguous = match_customers(query_name, db_customers)
@@ -367,7 +417,28 @@ def _parse_single(
             missing.append("customer")
 
         if intent in ("udhaar", "repayment"):
-            if amount_rupees is not None:
+            # "Ramesh got 2 biscuits" -> the number is a quantity of goods taken
+            # on credit, not a rupee amount. Only treat it as money when a money
+            # cue is present (e.g. "got 2 biscuits for 50").
+            credit_item = _find_item_in_tokens(remaining) if intent == "udhaar" else None
+            if (
+                intent == "udhaar"
+                and credit_item
+                and amount_rupees is not None
+                and not _has_money_cue(remaining)
+            ):
+                best_item = match_items(credit_item, db_items)
+                if best_item:
+                    params.item = ItemParam(id=best_item["id"], name=best_item["name"],
+                                            is_new=False, names=get_item_names(best_item["name"]))
+                else:
+                    params.item = ItemParam(id=None, name=credit_item.title(), is_new=True,
+                                            names=get_item_names(credit_item.title()))
+                params.quantity = float(amount_rupees)
+                params.unit = unit
+                params.items = [{"item": params.item.name, "quantity": float(amount_rupees),
+                                 "unit": unit}]
+            elif amount_rupees is not None:
                 params.amount = float(amount_rupees)
             else:
                 missing.append("amount")
@@ -487,7 +558,7 @@ def _parse_followup(
             ctx_params["unit"] = canonical_unit(unit_raw)
 
     elif expect == "customer":
-        name_tokens = _extract_name_tokens(tokens)
+        name_tokens = _extract_customer_tokens(tokens, db_items)
         if name_tokens:
             query_name = " ".join(name_tokens)
             best, cands, ambiguous = match_customers(query_name, db_customers)
@@ -562,7 +633,8 @@ def _compute_missing(intent: str, params: ParseParams) -> list[str]:
     if intent in ("udhaar", "repayment"):
         if not params.customer:
             missing.append("customer")
-        if params.amount is None:
+        # A credit of goods ("got 2 biscuits") needs no rupee amount.
+        if params.amount is None and not params.items:
             missing.append("amount")
     elif intent == "query_balance":
         if not params.customer:

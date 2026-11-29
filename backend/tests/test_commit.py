@@ -49,13 +49,15 @@ def test_repayment_reduces_balance(client):
 
 
 def test_repayment_overpaid_warning(client):
+    # Overpayment no longer creates an advance: the balance is clamped at 0 and
+    # no "overpaid" warning is emitted; the payment is just recorded.
     cname = {"name": "OverUser", "spoken_name": "OverUser", "is_new": True}
     _commit(client, "udhaar", {"customer": cname, "amount": 100})
     r = _commit(client, "repayment", {"customer": {**cname, "is_new": False}, "amount": 500})
     assert r.status_code == 200
     data = r.json()
-    assert data["warning"] == "overpaid"
-    assert data["result"]["balance"] == -400
+    assert data["warning"] is None
+    assert data["result"]["balance"] == 0
 
 
 def test_idempotency(client):

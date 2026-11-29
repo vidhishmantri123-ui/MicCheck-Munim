@@ -20,4 +20,21 @@ Then open [http://localhost:3000](http://localhost:3000) in Chrome.
 
 See [DEMO.md](DEMO.md) for the walkthrough and known limitations.
 
+## Get a public (live) link
+
+The quickest way to share a running demo from your own machine:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\live.ps1
+```
+
+This builds and starts the Docker stack, waits for it, then opens a public tunnel
+(Cloudflare quick tunnel if `cloudflared` is installed, otherwise ngrok). It prints
+an `https://…` link you can share; the link stays up while the script and Docker
+are running. Install a tunnel tool first if prompted
+(`winget install --id Cloudflare.cloudflared`).
+
+For a 24/7 link instead, run the same `docker compose up --build` on any Docker
+host with a public IP and expose port 3000.
+
 Work in progress.

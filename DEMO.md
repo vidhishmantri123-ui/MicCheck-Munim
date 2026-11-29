@@ -18,6 +18,17 @@ whole flow works offline after the first load (PWA).
 
 All phrases work in English, Hindi, and Marathi (romanized or Devanagari).
 
+### AI mode (needs a key)
+
+These messy sentences are handled by the optional AI layer (set `GEMINI_API_KEY`
+and `GEMINI_MODEL`; Settings shows **On**). Without a key they fall back to basic
+mode:
+
+| Say / type | Why AI helps |
+| --- | --- |
+| `Sharma ji ne kal jo maida liya tha uske 200 likh lo` | Indirect phrasing the rules parser finds weak. |
+| `Patil bhai gave back five hundred and Sharma took 2 kg rice on credit` | Two customers + number words + goods on credit. |
+
 ## Demo phrase checks
 
 `node scripts/demo-check.mjs` (frontend) replays the core phrases against a

@@ -26,7 +26,7 @@ export function ConfirmationCard() {
   const [price, setPrice] = useState('');
   if (!card) return null;
 
-  const { intent, confirm } = card;
+  const { intent, confirm, source, unclear } = card;
   const p = confirm.params;
   const busy = status === 'committing';
   const isStock = intent === 'stock_in' || intent === 'stock_out';
@@ -62,7 +62,18 @@ export function ConfirmationCard() {
           {t(`activity.kind.${intent}`)}
         </span>
         <span className="text-xs text-muted">{t('confirm.today')}</span>
+        {source === 'ai' && (
+          <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+            {t('confirm.aiBadge')}
+          </span>
+        )}
       </div>
+
+      {!!unclear && unclear.length > 0 && (
+        <p className="mb-3 text-xs text-amber-700 bg-amber-50 rounded-lg px-2 py-1">
+          {t('confirm.unclear', { n: unclear.length })}
+        </p>
+      )}
 
       {title && (
         <p className="text-lg font-semibold text-ink leading-snug break-words hyphens-auto">

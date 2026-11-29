@@ -2,7 +2,7 @@ import { useVoice } from '../voice/VoiceProvider';
 
 /** Shows the last spoken string, language and voice when ?debug=1 is present. */
 export function DebugBar() {
-  const { lastSpoken } = useVoice();
+  const { lastSpoken, card } = useVoice();
   const enabled =
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('debug') === '1';
@@ -19,6 +19,15 @@ export function DebugBar() {
         <span className="text-emerald-300">fallback:</span>{' '}
         {lastSpoken ? String(lastSpoken.usedFallback) : '-'}
       </div>
+      {card && (
+        <div className="truncate">
+          <span className="text-emerald-300">source:</span> {card.source ?? 'rules'} ·{' '}
+          <span className="text-emerald-300">ai.reason:</span>{' '}
+          {card.ai?.reason ?? '-'} ·{' '}
+          <span className="text-emerald-300">unclear:</span>{' '}
+          {card.unclear?.length ?? 0}
+        </div>
+      )}
     </div>
   );
 }

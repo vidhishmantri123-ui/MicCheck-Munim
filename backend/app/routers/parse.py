@@ -7,7 +7,8 @@ from fastapi import APIRouter
 
 from app.db import db_session
 from app.errors import AppError
-from app.schemas import ParseRequest, ParseResponse
+from app.schemas import AiInfo, ParseRequest, ParseResponse
+from app.services.ai_parser import maybe_enhance
 from app.services.parser import parse
 
 router = APIRouter(prefix="/api", tags=["parse"])
@@ -45,5 +46,39 @@ def parse_endpoint(req: ParseRequest) -> ParseResponse:
                 ).fetchone()
                 from app.schemas import paise_to_rupees
                 cand.balance = paise_to_rupees(max(0, row[0]))
+
+    # Optional AI layer: only when weak + configured + enabled. Falls back to
+    # the rules result on any failure. Follow-up (expect) stays rules-only.
+    outcome = maybe_enhance(
+        text=req.text,
+        lang=req.lang,
+        rules=result,
+        db_customers=db_customers,
+        db_items=db_items,
+        expect=req.expect,
+    )
+    if outcome.used and outcome.result is not None:
+        result = outcome.result
+        result.source = "ai"
+        result.unclear = outcome.unclear
+        result.ai = AiInfo(used=True, reason=None)
+        # Back-fill candidate balances for the AI result too.
+        if result.candidates:
+            with db_session() as conn:
+                for cand in result.candidates:
+                    row = conn.execute(
+                        """
+                        SELECT
+                            COALESCE(SUM(CASE WHEN type='credit' THEN amount_paise ELSE -amount_paise END), 0)
+                        FROM transactions WHERE customer_id = ?
+                        """,
+                        (cand.id,),
+                    ).fetchone()
+                    from app.schemas import paise_to_rupees
+                    cand.balance = paise_to_rupees(max(0, row[0]))
+    else:
+        result.source = "rules"
+        result.ai = AiInfo(used=False, reason=outcome.reason)
+        result.unclear = outcome.unclear if outcome.used else []
 
     return result

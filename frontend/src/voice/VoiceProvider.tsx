@@ -56,6 +56,9 @@ export interface PendingCard {
   intent: Intent;
   params: ParseResponse['params'];
   confirm: NonNullable<ParseResponse['confirm']>;
+  source?: ParseResponse['source'];
+  ai?: ParseResponse['ai'];
+  unclear?: ParseResponse['unclear'];
 }
 
 export interface AnswerState {
@@ -331,6 +334,9 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
           intent: resp.intent,
           params: resp.params,
           confirm: resp.confirm,
+          source: resp.source,
+          ai: resp.ai,
+          unclear: resp.unclear,
         };
         followUpsRef.current = 0;
         pendingSlotRef.current = null;

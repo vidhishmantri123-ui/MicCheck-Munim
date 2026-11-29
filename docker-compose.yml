@@ -7,6 +7,13 @@ services:
     environment:
       - DB_PATH=${DB_PATH:-/data/munim.db}
       - CORS_ORIGINS=${CORS_ORIGINS:-*}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-}
+      - AI_ENABLED=${AI_ENABLED:-true}
+      - AI_TIMEOUT_SECONDS=${AI_TIMEOUT_SECONDS:-6}
+      - AI_MAX_CALLS_PER_MINUTE=${AI_MAX_CALLS_PER_MINUTE:-30}
+      - AI_PROVIDER=${AI_PROVIDER:-gemini}
+      - DEBUG_LOG_AI=${DEBUG_LOG_AI:-false}
     volumes:
       - munim_data:/data
     healthcheck:

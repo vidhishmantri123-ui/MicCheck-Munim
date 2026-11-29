@@ -9,6 +9,7 @@ from app.config import settings
 from app.db import init_db
 from app.errors import AppError, app_error_handler
 from app.routers.admin import router as admin_router
+from app.routers.ai import router as ai_router
 from app.routers.commit import router as commit_router
 from app.routers.data import router as data_router
 from app.routers.health import router as health_router
@@ -44,3 +45,4 @@ app.include_router(commit_router)
 app.include_router(query_router)
 app.include_router(data_router)
 app.include_router(admin_router)
+app.include_router(ai_router)

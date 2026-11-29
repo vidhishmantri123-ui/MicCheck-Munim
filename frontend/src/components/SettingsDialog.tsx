@@ -5,13 +5,14 @@ import {
   Play,
   RotateCcw,
   Settings as SettingsIcon,
+  Sparkles,
   Volume2,
   X,
 } from 'lucide-react';
 import { useT, SPEECH_LANG_MAP } from '../i18n/I18nProvider';
 import { useVoice } from '../voice/VoiceProvider';
 import { useData } from '../data/DataProvider';
-import { seed, reset, errorKey } from '../lib/api';
+import { seed, reset, errorKey, getAiStatus, type AiStatus } from '../lib/api';
 import {
   clampRate,
   getSpeechRate,
@@ -85,6 +86,7 @@ export function SettingsDialog({ open, onClose }: SettingsDialogProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [noticeIsError, setNoticeIsError] = useState(false);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
   const trapRef = useFocusTrap(open, onClose);
 
   useEffect(() => {
@@ -94,6 +96,9 @@ export function SettingsDialog({ open, onClose }: SettingsDialogProps) {
       return;
     }
     setRate(getSpeechRate());
+    getAiStatus()
+      .then(setAiStatus)
+      .catch(() => setAiStatus(null));
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       const load = () => setVoices(window.speechSynthesis.getVoices());
       load();
@@ -210,6 +215,35 @@ export function SettingsDialog({ open, onClose }: SettingsDialogProps) {
             {t('settings.language')}
           </h3>
           <LanguageToggle />
+        </section>
+
+        {/* AI assistant */}
+        <section className="mb-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Sparkles size={18} className="text-muted" aria-hidden="true" />
+              <span className="text-sm font-medium text-ink">
+                {t('settings.aiTitle')}
+              </span>
+            </div>
+            <span
+              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                aiStatus?.configured && aiStatus?.enabled
+                  ? 'bg-primary text-white'
+                  : 'bg-slate-300 text-ink'
+              }`}
+            >
+              {aiStatus?.configured && aiStatus?.enabled
+                ? t('settings.aiOn')
+                : t('settings.aiKeyMissing')}
+            </span>
+          </div>
+          <p className="mt-2 text-xs text-muted leading-snug">
+            {t('settings.aiExplain')}
+          </p>
+          <p className="mt-1 text-xs text-muted leading-snug">
+            {t('settings.aiPrivacy')}
+          </p>
         </section>
 
         {/* Voice replies */}

@@ -218,6 +218,15 @@ export interface ParseResponse {
   candidates: Candidate[];
   needs_confirmation: boolean;
   confirm: ConfirmInfo | null;
+  source?: 'rules' | 'ai';
+  ai?: { used: boolean; reason?: string | null };
+  unclear?: string[];
+}
+
+export interface AiStatus {
+  configured: boolean;
+  enabled: boolean;
+  provider: string;
 }
 
 export interface AnswerInfo {
@@ -319,4 +328,8 @@ export function seed(replace = false, signal?: AbortSignal): Promise<{ ok: boole
 
 export function reset(signal?: AbortSignal): Promise<{ ok: boolean }> {
   return apiFetch<{ ok: boolean }>('/reset', { method: 'POST', signal });
+}
+
+export function getAiStatus(signal?: AbortSignal): Promise<AiStatus> {
+  return apiFetch<AiStatus>('/ai/status', { signal });
 }

@@ -70,6 +70,11 @@ class ParseRequest(BaseModel):
     context: Optional[dict[str, Any]] = None
 
 
+class AiInfo(BaseModel):
+    used: bool = False
+    reason: Optional[str] = None
+
+
 class ParseResponse(BaseModel):
     intent: str
     confidence: float = Field(ge=0, le=1)
@@ -80,6 +85,9 @@ class ParseResponse(BaseModel):
     needs_confirmation: bool
     confirm: Optional[ConfirmInfo] = None
     actions: list["ParseResponse"] = []
+    source: str = "rules"
+    ai: AiInfo = Field(default_factory=AiInfo)
+    unclear: list[str] = []
 
 
 # ---------------------------------------------------------------------------

@@ -236,7 +236,9 @@ export function SettingsDialog({ open, onClose }: SettingsDialogProps) {
             >
               {aiStatus?.configured && aiStatus?.enabled
                 ? t('settings.aiOn')
-                : t('settings.aiKeyMissing')}
+                : !aiStatus?.configured
+                  ? t('settings.aiKeyMissing')
+                  : t('settings.aiDisabled')}
             </span>
           </div>
           <p className="mt-2 text-xs text-muted leading-snug">

@@ -13,6 +13,7 @@ services:
       - AI_TIMEOUT_SECONDS=${AI_TIMEOUT_SECONDS:-6}
       - AI_MAX_CALLS_PER_MINUTE=${AI_MAX_CALLS_PER_MINUTE:-30}
       - AI_PROVIDER=${AI_PROVIDER:-gemini}
+      - AI_FORCE=${AI_FORCE:-false}
       - DEBUG_LOG_AI=${DEBUG_LOG_AI:-false}
     volumes:
       - munim_data:/data

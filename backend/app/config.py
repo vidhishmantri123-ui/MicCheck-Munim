@@ -40,6 +40,8 @@ class Settings:
     ai_timeout_seconds: float = _env_float("AI_TIMEOUT_SECONDS", 6.0)
     ai_max_calls_per_minute: int = _env_int("AI_MAX_CALLS_PER_MINUTE", 30)
     ai_provider: str = os.getenv("AI_PROVIDER", "gemini").strip().lower() or "gemini"
+    # When true, the AI layer is tried for every utterance (not only weak ones).
+    ai_force: bool = _env_bool("AI_FORCE", False)
     debug_log_ai: bool = _env_bool("DEBUG_LOG_AI", False)
 
     def parsed_cors_origins(self) -> list[str]:

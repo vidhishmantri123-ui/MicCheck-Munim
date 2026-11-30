@@ -92,28 +92,19 @@ def _commit_one(conn, intent: str, params: dict) -> dict:
         amount_paise = rupees_to_paise(float(amount))
         c = get_or_create_customer(conn, customer_data["name"])
         spoken = customer_data.get("spoken_name", c["name"])
-        outstanding_paise = customer_balance_paise(conn, c["id"])
-        # A repayment only reduces what is actually owed. Any excess is NOT
-        # stored as an advance: the balance stays put and the payment is just
-        # noted in recent activity.
-        applied_paise = min(amount_paise, outstanding_paise) if outstanding_paise > 0 else 0
-        if applied_paise > 0:
-            tx = add_transaction(conn, c["id"], "repayment", applied_paise)
-            tx_id = tx["id"]
-            created_at = tx["created_at"]
-        else:
-            tx_id = 0
-            created_at = ""
-        balance_paise = customer_balance_paise(conn, c["id"])
+        # Record the full repayment so it counts as collected; the balance is
+        # clamped at zero (an overpayment is not stored as an advance).
+        tx = add_transaction(conn, c["id"], "repayment", amount_paise)
+        balance_paise = max(0, customer_balance_paise(conn, c["id"]))
         balance = paise_to_rupees(balance_paise)
-        result = {"transaction_id": tx_id, "customer_id": c["id"],
+        result = {"transaction_id": tx["id"], "customer_id": c["id"],
                   "balance": balance, "amount": paise_to_rupees(amount_paise)}
         answer = AnswerInfo(key="commit.repayment.done",
                             params={"name": spoken, "amount": paise_to_rupees(amount_paise), "balance": balance})
-        activity = ActivityItem(id=tx_id, kind="repayment",
+        activity = ActivityItem(id=tx["id"], kind="repayment",
                                 params={"customer": spoken, "customer_id": c["id"]},
                                 amount=paise_to_rupees(amount_paise),
-                                created_at=created_at)
+                                created_at=tx["created_at"])
 
     elif intent == "expense":
         amount = params.get("amount")

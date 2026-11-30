@@ -5,10 +5,18 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.services.phonetic import combined_score
+from app.services.phonetic import combined_score, to_latin
 
 MATCH_THRESHOLD = 65.0   # minimum score to consider a match
 AMBIGUOUS_DELTA = 10.0   # if top-2 scores within this range, it's ambiguous
+
+
+def _score(query: str, candidate: str) -> float:
+    """Score two names, also comparing their Devanagari→Latin transliterations."""
+    best = combined_score(query, candidate)
+    if to_latin(query) != query or to_latin(candidate) != candidate:
+        best = max(best, combined_score(to_latin(query), to_latin(candidate)))
+    return best
 
 
 def match_customers(
@@ -26,7 +34,7 @@ def match_customers(
 
     scored = []
     for c in customers:
-        score = combined_score(query, c["name"])
+        score = _score(query, c["name"])
         if score >= MATCH_THRESHOLD:
             scored.append((score, c))
 
@@ -56,7 +64,7 @@ def match_items(
     if not items or not query.strip():
         return None
 
-    scored = [(combined_score(query, it["name"]), it) for it in items]
+    scored = [(_score(query, it["name"]), it) for it in items]
     scored.sort(key=lambda x: x[0], reverse=True)
 
     if scored and scored[0][0] >= MATCH_THRESHOLD:

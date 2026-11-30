@@ -142,3 +142,34 @@ def test_person_bought_no_money_is_stock_out():
     assert r.params.items is not None and len(r.params.items) == 2
     names = {line["item"] for line in r.params.items}
     assert names == {"Doodh", "Maida"}
+
+
+def test_devanagari_name_matches_latin_customer():
+    from app.services.matching import match_customers
+    db = [{"id": 1, "name": "Sharma", "normalized_name": "sharma"}]
+    best, _, _ = match_customers("शर्मा", db)
+    assert best is not None and best["name"] == "Sharma"
+
+
+def test_devanagari_query_hits_existing_customer():
+    db = [{"id": 1, "name": "Sharma", "normalized_name": "sharma"}]
+    r = parse(text="शर्मा का कितना बाकी है?", db_customers=db, db_items=[])
+    assert r.intent == "query_balance"
+    assert r.params.customer.id == 1
+
+
+def test_cross_script_matching_is_generic():
+    from app.services.matching import match_customers
+    db = [{"id": 1, "name": "Sunil", "normalized_name": "sunil"},
+          {"id": 2, "name": "Priya", "normalized_name": "priya"}]
+    best, _, _ = match_customers("सुनील", db)
+    assert best and best["name"] == "Sunil"
+    best2, _, _ = match_customers("प्रिया", db)
+    assert best2 and best2["name"] == "Priya"
+
+
+def test_new_customer_is_weak_for_ai():
+    from app.services.ai_parser import _is_weak
+    r = parse(text="Kiran ka kitna baki hai", db_customers=[], db_items=ITEMS)
+    assert r.intent == "query_balance"
+    assert _is_weak(r, "Kiran ka kitna baki hai") is True

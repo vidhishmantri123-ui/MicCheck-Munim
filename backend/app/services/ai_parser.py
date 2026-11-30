@@ -89,6 +89,12 @@ def _segments(text: str) -> list[str]:
 def _is_weak(rules: ParseResponse, text: str) -> bool:
     if rules.intent == "unknown" or rules.confidence < 0.7 or rules.missing:
         return True
+    # A new (unmatched) customer or item is a real weakness the AI can resolve.
+    cust = rules.params.customer
+    if rules.intent in ("udhaar", "repayment", "query_balance") and cust and cust.is_new:
+        return True
+    if rules.intent in ("stock_in", "stock_out") and rules.params.item and rules.params.item.is_new:
+        return True
     if len(_segments(text)) > max(1, len(rules.actions)):
         return True
     # Leftover number or item word not referenced by any action evidence.
@@ -205,7 +211,7 @@ def maybe_enhance(
         return AIOutcome(reason="disabled")
     if not settings.ai_configured:
         return AIOutcome(reason="no_key")
-    if not _is_weak(rules, text):
+    if not settings.ai_force and not _is_weak(rules, text):
         return AIOutcome(reason="confident_rules")
 
     key = normalize_text(text)

@@ -60,6 +60,14 @@ def test_repayment_overpaid_warning(client):
     assert data["result"]["balance"] == 0
 
 
+def test_repayment_counts_as_collected(client):
+    cname = {"name": "PayUser", "spoken_name": "PayUser", "is_new": True}
+    _commit(client, "udhaar", {"customer": cname, "amount": 300})
+    _commit(client, "repayment", {"customer": {**cname, "is_new": False}, "amount": 500})
+    summary = client.get("/api/summary/today").json()
+    assert summary["collected"] == 500
+
+
 def test_idempotency(client):
     req_id = str(uuid.uuid4())
     cname = {"name": "IdemUser", "spoken_name": "IdemUser", "is_new": True}

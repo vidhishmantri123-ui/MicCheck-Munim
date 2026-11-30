@@ -64,3 +64,44 @@ def combined_score(query: str, candidate: str) -> float:
     phonetic = fuzzy_score(pk_q, pk_c)
     # Weighted average (direct slightly higher weight)
     return 0.6 * direct + 0.4 * phonetic
+
+
+# --- Devanagari → Latin transliteration (for cross-script name matching) ------
+_DEVANAGARI: dict[str, str] = {
+    # independent vowels
+    "अ": "a", "आ": "aa", "इ": "i", "ई": "ee", "उ": "u", "ऊ": "oo",
+    "ऋ": "ri", "ॠ": "rri", "ऌ": "li", "ए": "e", "ऐ": "ai", "ओ": "o",
+    "औ": "au", "ऍ": "e", "ऑ": "o", "ऎ": "e", "ऒ": "o",
+    # consonants (inherent 'a')
+    "क": "ka", "ख": "kha", "ग": "ga", "घ": "gha", "ङ": "nga",
+    "च": "cha", "छ": "chha", "ज": "ja", "झ": "jha", "ञ": "nya",
+    "ट": "ta", "ठ": "tha", "ड": "da", "ढ": "dha", "ण": "na",
+    "त": "ta", "थ": "tha", "द": "da", "ध": "dha", "न": "na",
+    "प": "pa", "फ": "pha", "ब": "ba", "भ": "bha", "म": "ma",
+    "य": "ya", "र": "ra", "ल": "la", "व": "va", "श": "sha",
+    "ष": "sha", "स": "sa", "ह": "ha", "ळ": "la",
+    "क़": "qa", "ख़": "kha", "ग़": "ga", "ज़": "za", "ड़": "ra",
+    "ढ़": "rha", "फ़": "fa", "य़": "ya",
+    # matras / signs
+    "ा": "aa", "ि": "i", "ी": "ee", "ु": "u", "ू": "oo", "ृ": "ri",
+    "े": "e", "ै": "ai", "ॉ": "o", "ो": "o", "ौ": "au", "ॅ": "e",
+    "ॉ": "o", "ं": "n", "ँ": "n", "ः": "h", "्": "", "ऽ": "",
+    "ॐ": "om",
+    # Devanagari digits
+    "०": "0", "१": "1", "२": "2", "३": "3", "४": "4",
+    "५": "5", "६": "6", "७": "7", "८": "8", "९": "9",
+}
+
+
+def to_latin(text: str) -> str:
+    """Transliterate Devanagari characters to a rough Latin form."""
+    out: list[str] = []
+    for ch in text:
+        if ch in _DEVANAGARI:
+            out.append(_DEVANAGARI[ch])
+        elif "\u0900" <= ch <= "\u097f":
+            # Unknown Devanagari mark – drop it.
+            continue
+        else:
+            out.append(ch)
+    return "".join(out)

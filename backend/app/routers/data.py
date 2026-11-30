@@ -53,7 +53,7 @@ def list_customers(q: str = Query(default="", alias="q")) -> CustomersResponse:
             rows.append(CustomerRow(
                 id=c["id"],
                 name=c["name"],
-                balance=paise_to_rupees(bal_paise),
+                balance=paise_to_rupees(max(0, bal_paise)),
                 last_activity_at=last_act,
             ))
 

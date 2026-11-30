@@ -19,7 +19,8 @@ from app.lexicon.intents import (
     INTENT_KEYWORDS,
     INTENT_PRIORITY,
 )
-from app.lexicon.items import get_item_names, lookup_item
+from app.lexicon.items import get_default_price, get_item_names, lookup_item
+from app.lexicon.numbers import ALL_NUMBER_WORDS
 from app.lexicon.stopwords import STOPWORDS
 from app.lexicon.units import UNIT_ALIASES, canonical_unit
 from app.schemas import (
@@ -31,7 +32,7 @@ from app.schemas import (
     ParseResponse,
 )
 from app.services.matching import match_customers, match_items
-from app.services.number_parser import extract_amount
+from app.services.number_parser import extract_amount, parse_number_tokens
 from app.services.text_norm import normalize_text, tokenize
 
 # Precompute the set of every intent keyword (used to exclude keywords from
@@ -122,11 +123,6 @@ def _extract_name_tokens(tokens: list[str]) -> list[str]:
 
 
 def _extract_customer_tokens(tokens: list[str], db_items: list[dict] | None = None) -> list[str]:
-    """
-    Tokens that can form a customer name: drop stopwords, intent keywords and
-    known item words so "Ramesh paid maida" -> "ramesh" and
-    "How much does Anil Kaka owe me?" -> "anil kaka".
-    """
     db_item_names = set()
     for it in db_items or []:
         if it.get("normalized_name"):
@@ -137,10 +133,66 @@ def _extract_customer_tokens(tokens: list[str], db_items: list[dict] | None = No
     for t in tokens:
         if t in STOPWORDS or t in _ALL_KEYWORDS or len(t) <= 1 or t == "rupee":
             continue
+        if _is_number_token(t):
+            continue
         if lookup_item(t) is not None or t in db_item_names:
             continue
         out.append(t)
     return out
+
+
+def _extract_item_tokens(tokens: list[str]) -> list[str]:
+    """Tokens that can form an item name: drop stopwords, keywords, numbers."""
+    return [
+        t for t in tokens
+        if t not in STOPWORDS and t not in _ALL_KEYWORDS
+        and len(t) > 1 and t != "rupee" and not _is_number_token(t)
+    ]
+
+
+_FIRST_PERSON_BUY = ("i bought", "i buy", "i purchased", "i have bought",
+                     "i've bought", "i had bought")
+
+
+def _is_first_person_buy(text_joined: str) -> bool:
+    return any(p in text_joined for p in _FIRST_PERSON_BUY)
+
+
+def _extract_item_lines(tokens: list[str]) -> list[dict]:
+    """
+    Find every "<number> [unit] <item>" pair, e.g.
+    "2 milk packets and one oil" -> [{milk,2}, {oil,1}].
+    """
+    lines: list[dict] = []
+    i, n = 0, len(tokens)
+    while i < n:
+        tok = tokens[i]
+        qty: float | None = None
+        if _is_number_token(tok):
+            qty = float(tok)
+        elif tok in ALL_NUMBER_WORDS:
+            qty = float(ALL_NUMBER_WORDS[tok])
+        if qty is None:
+            i += 1
+            continue
+        j = i + 1
+        unit = "unit"
+        if j < n and tokens[j] in UNIT_ALIASES:
+            unit = canonical_unit(tokens[j])
+            j += 1
+        item_name = None
+        while j < n:
+            nm = lookup_item(tokens[j])
+            if nm:
+                item_name = nm
+                break
+            j += 1
+        if item_name:
+            lines.append({"item": item_name, "quantity": qty, "unit": unit})
+            i = j + 1
+            continue
+        i += 1
+    return lines
 
 
 def _entity_signals(
@@ -183,6 +235,17 @@ def _find_item_in_tokens(tokens: list[str]) -> str | None:
 
 def _has_money_cue(tokens: list[str]) -> bool:
     return any(t in _MONEY_CUES for t in tokens)
+
+
+def _unit_price(item_name: str, db_items: list[dict]) -> float | None:
+    """Best-known per-unit price (rupees) for an item: DB price, else default."""
+    target = item_name.strip().lower()
+    for it in db_items:
+        if it.get("name", "").lower() == target or it.get("normalized_name") == target:
+            p = it.get("price")
+            if p:
+                return float(p)
+    return get_default_price(item_name)
 # Tokens that mark a per-unit price when following the number.
 _UNIT_PRICE_CUES = {"per", "प्रति"}
 
@@ -269,6 +332,11 @@ def parse(
     """
     normalized = normalize_text(text)
     tokens = tokenize(normalized)
+
+    # First-person purchases ("I bought ... worth 300, includes ...") are a
+    # single stock-in action even though they contain "and".
+    if _is_first_person_buy(" ".join(tokens)):
+        return _parse_single(text, db_customers, db_items)
 
     if expect and context:
         return _parse_followup(text, normalized, tokens, expect, context, db_customers, db_items)
@@ -382,6 +450,11 @@ def _parse_single(
         intent = "udhaar"
         raw_confidence = 0.6
 
+    # First-person purchase is always a stock-in (adds to inventory).
+    if _is_first_person_buy(" ".join(tokens)):
+        intent = "stock_in"
+        raw_confidence = 0.9
+
     # --- Stage 4: extract entities ---
     params = ParseParams()
     missing: list[str] = []
@@ -417,16 +490,32 @@ def _parse_single(
             missing.append("customer")
 
         if intent in ("udhaar", "repayment"):
-            # "Ramesh got 2 biscuits" -> the number is a quantity of goods taken
-            # on credit, not a rupee amount. Only treat it as money when a money
-            # cue is present (e.g. "got 2 biscuits for 50").
+            # "Ramesh got 2 biscuits" / "Ramesh bought 2 units of milk" -> the
+            # number(s) describe goods taken on credit, not (only) a rupee amount.
             credit_item = _find_item_in_tokens(remaining) if intent == "udhaar" else None
-            if (
-                intent == "udhaar"
-                and credit_item
-                and amount_rupees is not None
-                and not _has_money_cue(remaining)
-            ):
+            qty: float | None = None
+            unit_cost: float | None = None
+            if credit_item:
+                # Unit cost: a number followed by "each" / "per" ("₹20 each").
+                for i, t in enumerate(remaining):
+                    if (
+                        _is_number_token(t)
+                        and i + 1 < len(remaining)
+                        and remaining[i + 1] in ("each", "per", "प्रति")
+                    ):
+                        unit_cost = float(t)
+                        break
+                # Quantity: the first number that is not the unit cost.
+                for t in remaining:
+                    if _is_number_token(t) and (unit_cost is None or float(t) != unit_cost):
+                        qty = float(t)
+                        break
+                # No explicit number left -> the extracted amount is the quantity
+                # when it is not money ("got 2 biscuits").
+                if qty is None and amount_rupees is not None and not _has_money_cue(remaining):
+                    qty = float(amount_rupees)
+
+            if credit_item and qty is not None:
                 best_item = match_items(credit_item, db_items)
                 if best_item:
                     params.item = ItemParam(id=best_item["id"], name=best_item["name"],
@@ -434,10 +523,14 @@ def _parse_single(
                 else:
                     params.item = ItemParam(id=None, name=credit_item.title(), is_new=True,
                                             names=get_item_names(credit_item.title()))
-                params.quantity = float(amount_rupees)
+                params.quantity = qty
                 params.unit = unit
-                params.items = [{"item": params.item.name, "quantity": float(amount_rupees),
-                                 "unit": unit}]
+                params.items = [{"item": params.item.name, "quantity": qty, "unit": unit}]
+                if unit_cost is not None:
+                    params.unit_cost = unit_cost
+                # A total like "₹50 worth" is kept as the rupee amount.
+                if amount_rupees is not None and _has_money_cue(remaining):
+                    params.amount = float(amount_rupees)
             elif amount_rupees is not None:
                 params.amount = float(amount_rupees)
             else:
@@ -450,44 +543,70 @@ def _parse_single(
         if intent == "stock_in":
             cost, unit_cost, remaining = _extract_cost(remaining, amount_rupees)
 
-        # Need an item + quantity + unit
-        name_tokens = _extract_name_tokens(remaining)
-        item_name_str = " ".join(name_tokens) if name_tokens else ""
-
-        # Try catalog lookup first (whole string, then per-token)
-        catalog_name = lookup_item(item_name_str) if item_name_str else None
-        if not catalog_name:
-            for tok in name_tokens:
-                catalog_name = lookup_item(tok)
-                if catalog_name:
-                    break
-
-        if catalog_name:
-            best_item = match_items(catalog_name, db_items)
+        lines = _extract_item_lines(remaining)
+        multi = intent == "stock_in" and (
+            len(lines) >= 2 or (lines and "includes" in remaining)
+        )
+        if multi:
+            # "I bought products worth 300, includes 2 milk packets and one oil"
+            params.items = lines
+            first = lines[0]
+            best_item = match_items(first["item"], db_items)
+            if best_item:
+                params.item = ItemParam(id=best_item["id"], name=best_item["name"],
+                                        is_new=False, names=get_item_names(best_item["name"]))
+            else:
+                params.item = ItemParam(id=None, name=first["item"].title(), is_new=True,
+                                        names=get_item_names(first["item"].title()))
+            params.quantity = first["quantity"]
+            params.unit = first["unit"]
+            if amount_rupees is not None and _has_money_cue(remaining):
+                params.cost = float(amount_rupees)
         else:
-            best_item = match_items(item_name_str, db_items) if item_name_str else None
+            # Need an item + quantity + unit
+            name_tokens = _extract_item_tokens(remaining)
+            item_name_str = " ".join(name_tokens) if name_tokens else ""
 
-        if best_item:
-            params.item = ItemParam(id=best_item["id"], name=best_item["name"], is_new=False,
-                                    names=get_item_names(best_item["name"]))
-        elif item_name_str:
-            resolved = catalog_name or item_name_str.title()
-            params.item = ItemParam(id=None, name=resolved, is_new=True,
-                                    names=get_item_names(resolved))
-        else:
-            missing.append("item")
+            # Try catalog lookup first (whole string, then per-token)
+            catalog_name = lookup_item(item_name_str) if item_name_str else None
+            if not catalog_name:
+                for tok in name_tokens:
+                    catalog_name = lookup_item(tok)
+                    if catalog_name:
+                        break
 
-        if amount_rupees is not None:
-            params.quantity = float(amount_rupees)
-        else:
-            missing.append("quantity")
+            if catalog_name:
+                best_item = match_items(catalog_name, db_items)
+            else:
+                best_item = match_items(item_name_str, db_items) if item_name_str else None
 
-        params.unit = unit
-        if intent == "stock_in":
-            if cost is not None:
-                params.cost = cost
-            if unit_cost is not None:
-                params.unit_cost = unit_cost
+            if best_item:
+                params.item = ItemParam(id=best_item["id"], name=best_item["name"], is_new=False,
+                                        names=get_item_names(best_item["name"]))
+            elif item_name_str:
+                resolved = catalog_name or item_name_str.title()
+                params.item = ItemParam(id=None, name=resolved, is_new=True,
+                                        names=get_item_names(resolved))
+            else:
+                missing.append("item")
+
+            if amount_rupees is not None:
+                # "took the milk for 300" -> the money is a total; convert to a
+                # quantity using the item's per-unit price when known.
+                price = _unit_price(params.item.name, db_items) if params.item else None
+                if intent == "stock_out" and _has_money_cue(remaining) and price and price > 0:
+                    params.quantity = amount_rupees / price
+                else:
+                    params.quantity = float(amount_rupees)
+            else:
+                missing.append("quantity")
+
+            params.unit = unit
+            if intent == "stock_in":
+                if cost is not None:
+                    params.cost = cost
+                if unit_cost is not None:
+                    params.unit_cost = unit_cost
 
     elif intent == "expense":
         if amount_rupees is not None:
@@ -512,6 +631,11 @@ def _parse_single(
             # If no match, query_stock without item = "what's low?"
 
     # --- Stage 5: build response ---
+    # "2 units of maida were bought" (no person) is a stock-out, not credit.
+    if intent == "udhaar" and params.item is not None and not params.customer:
+        intent = "stock_out"
+        missing = [m for m in missing if m != "customer"]
+
     needs_confirmation = intent in ACTION_INTENTS
     confirm = _build_confirm(intent, params) if needs_confirmation and not missing else None
 

@@ -66,6 +66,18 @@ ITEM_CATALOG: list[dict] = [
         "hi": ["साबुन"],
         "mr": ["साबण"],
     },
+    {
+        "name": "Maida", "unit": "kg",
+        "en": ["maida", "maida flour", "white flour"],
+        "hi": ["मैदा"],
+        "mr": ["मैदा"],
+    },
+    {
+        "name": "Dhaniya", "unit": "g",
+        "en": ["dhaniya", "coriander", "dhania"],
+        "hi": ["धनिया"],
+        "mr": ["धने", "कोथिंबीर"],
+    },
 ]
 
 # Flat lookup: all variants (normalized) → canonical name
@@ -94,3 +106,17 @@ for _item in ITEM_CATALOG:
 def get_item_names(name: str) -> dict[str, str] | None:
     """Return the {en, hi, mr} display-name map for a known item, else None."""
     return _ITEM_NAMES.get(name)
+
+
+# Fallback per-unit price (rupees, per the item's canonical unit) used when the
+# user does not state a price. Keeps the inventory price column populated.
+_ITEM_PRICES: dict[str, float] = {
+    "Atta": 30.0, "Chawal": 50.0, "Dal": 80.0, "Chini": 45.0, "Tel": 150.0,
+    "Namak": 20.0, "Doodh": 25.0, "Chai Patti": 0.2, "Biscuit": 5.0,
+    "Soap": 40.0, "Maida": 40.0, "Dhaniya": 0.2,
+}
+
+
+def get_default_price(name: str) -> float | None:
+    """Return a fallback per-unit price in rupees for a known item, else None."""
+    return _ITEM_PRICES.get(name)

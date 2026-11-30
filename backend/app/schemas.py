@@ -179,6 +179,7 @@ class ItemRow(BaseModel):
     unit: str
     low_threshold: float
     is_low: bool
+    price: Optional[float] = None          # last known per-unit cost (rupees)
 
 
 class StockResponse(BaseModel):

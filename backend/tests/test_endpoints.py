@@ -155,9 +155,17 @@ def test_stock_in_with_cost_creates_expense(client):
 
 
 def test_stock_in_without_cost_no_expense(client):
-    _commit(client, "stock_in", {"item": {"name": "Atta"}, "quantity": 10, "unit": "kg"})
+    # An item with no known/default price records no expense.
+    _commit(client, "stock_in", {"item": {"name": "Mystery Item"}, "quantity": 10, "unit": "kg"})
     summary = client.get("/api/summary/today").json()
     assert summary["expenses"] == 0
+
+
+def test_stock_in_uses_default_price(client):
+    # A known item with no stated price falls back to its default per-unit cost.
+    _commit(client, "stock_in", {"item": {"name": "Atta"}, "quantity": 10, "unit": "kg"})
+    summary = client.get("/api/summary/today").json()
+    assert summary["expenses"] == 300
 
 
 def test_stock_in_cost_idempotent(client):

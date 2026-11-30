@@ -19,9 +19,18 @@ def parse_endpoint(req: ParseRequest) -> ParseResponse:
     with db_session() as conn:
         customers = conn.execute("SELECT id, name, normalized_name FROM customers").fetchall()
         items = conn.execute("SELECT id, name, normalized_name FROM items").fetchall()
+        price_by_item: dict[int, float] = {}
+        for r in conn.execute(
+            "SELECT item_id, cost_paise, delta FROM stock_movements "
+            "WHERE cost_paise IS NOT NULL AND delta > 0 ORDER BY id DESC"
+        ).fetchall():
+            if r["item_id"] not in price_by_item:
+                price_by_item[r["item_id"]] = (r["cost_paise"] / r["delta"]) / 100.0
 
     db_customers = [dict(r) for r in customers]
     db_items = [dict(r) for r in items]
+    for it in db_items:
+        it["price"] = price_by_item.get(it["id"])
 
     # Enrich candidates with balance for customer-ambiguous responses
     result = parse(

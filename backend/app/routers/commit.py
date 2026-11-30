@@ -28,6 +28,7 @@ from app.services.ledger import (
     get_or_create_customer,
 )
 from app.services.stock import add_stock, get_or_create_item, remove_stock
+from app.lexicon.items import get_default_price
 
 router = APIRouter(prefix="/api", tags=["commit"])
 
@@ -140,9 +141,56 @@ def _commit_one(conn, intent: str, params: dict) -> dict:
         if not qty or float(qty) <= 0:
             raise bad_request("invalid_quantity", "Quantity must be > 0")
 
+        items = params.get("items") or []
+        if len(items) >= 2 or (items and params.get("cost") is not None):
+            # Multi-item purchase: "bought products worth 300, includes 2 milk
+            # packets and one oil". Add every line, record one total expense.
+            total_paise = (
+                rupees_to_paise(float(params["cost"]))
+                if params.get("cost") is not None and float(params["cost"]) > 0
+                else None
+            )
+            last = None
+            for line in items:
+                name = line.get("item") or line.get("name")
+                lqty = line.get("quantity")
+                lunit = line.get("unit", "unit")
+                if not name or not lqty:
+                    continue
+                it = get_or_create_item(conn, name, lunit)
+                dp = get_default_price(name)
+                cp = rupees_to_paise(dp * float(lqty)) if (dp and total_paise is None) else None
+                upd, w = add_stock(conn, it["id"], float(lqty), lunit, cost_paise=cp)
+                if w:
+                    warning = w
+                last = (it, upd, line)
+            if last is None:
+                raise bad_request("missing_item", "Item is required")
+            result = {"items": items}
+            if total_paise is not None:
+                exp = add_expense(conn, "Stock purchase", total_paise, kind="stock")
+                result["expense_id"] = exp["id"]
+                result["cost"] = paise_to_rupees(total_paise)
+            answer = AnswerInfo(key="commit.stock_in.done",
+                                params={"item": last[0]["name"],
+                                        "quantity": float(last[2]["quantity"]),
+                                        "unit": last[2].get("unit", "unit"),
+                                        "stock": last[1]["quantity"]})
+            activity = ActivityItem(id=last[0]["id"], kind="stock_in",
+                                    params={"item": last[0]["name"],
+                                            "quantity": float(last[2]["quantity"])},
+                                    created_at=last[1].get("created_at", ""))
+            return {"result": result, "answer": answer, "activity": activity, "warning": warning}
+
         cost_rupees = params.get("cost")
         if cost_rupees is None and params.get("unit_cost") is not None:
             cost_rupees = float(params["unit_cost"]) * float(qty)
+        if cost_rupees is None:
+            # No price given -> look up a per-unit default so the inventory
+            # price column stays populated.
+            default_price = get_default_price(item_data["name"])
+            if default_price is not None:
+                cost_rupees = default_price * float(qty)
         cost_paise = (
             rupees_to_paise(float(cost_rupees))
             if cost_rupees is not None and float(cost_rupees) > 0

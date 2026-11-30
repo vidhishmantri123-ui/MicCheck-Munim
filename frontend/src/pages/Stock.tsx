@@ -3,7 +3,7 @@ import { Package } from 'lucide-react';
 import { useT } from '../i18n/I18nProvider';
 import { useStock, type ItemRow } from '../data/DataProvider';
 import { seed, ApiError } from '../lib/api';
-import { formatQty } from '../lib/format';
+import { formatINR, formatQty } from '../lib/format';
 import { SearchBox } from '../components/SearchBox';
 import { Badge } from '../components/Badge';
 import { Skeleton } from '../components/Skeleton';
@@ -129,6 +129,12 @@ export function Stock() {
                   </span>
                 </div>
               </div>
+              {item.price != null && item.price > 0 && (
+                <p className="mt-0.5 text-xs text-muted">
+                  {t('stock.price', { price: formatINR(item.price) })}{' '}
+                  / {t(`unit.${item.unit}`)}
+                </p>
+              )}
               <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
                 <div
                   className={`h-full rounded-full ${item.is_low ? 'bg-amber-500' : 'bg-primary'}`}

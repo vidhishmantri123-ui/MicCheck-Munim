@@ -48,6 +48,7 @@
   "stock.summary": "{n} चीज़ें, {m} स्टॉक कम",
   "stock.low": "कम",
   "stock.lowFilter": "कम स्टॉक",
+  "stock.price": "प्रति {price}",
   "stock.hint": "कहें: \"आटा 10 किलो आया\" स्टॉक जोड़ने के लिए",
   "stock.emptyTitle": "अभी कोई स्टॉक नहीं",
   "stock.emptyText": "आवाज़ से स्टॉक जोड़ें, जैसे \"आटा 10 किलो आया\"।",

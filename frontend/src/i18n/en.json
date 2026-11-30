@@ -48,6 +48,7 @@
   "stock.summary": "{n} items, {m} low on stock",
   "stock.low": "Low",
   "stock.lowFilter": "Low stock",
+  "stock.price": "{price} each",
   "stock.hint": "Say: \"atta 10 kilo aaya\" to add stock",
   "stock.emptyTitle": "No stock items yet",
   "stock.emptyText": "Add stock by voice, e.g. \"atta 10 kilo aaya\".",

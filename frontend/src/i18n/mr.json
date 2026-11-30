@@ -44,6 +44,7 @@
   "stock.summary": "{n} वस्तू, {m} साठा कमी",
   "stock.low": "कमी",
   "stock.lowFilter": "कमी साठा",
+  "stock.price": "प्रति {price}",
   "stock.hint": "म्हणा: \"कणीक 10 किलो आले\" साठा जोडण्यासाठी",
   "stock.emptyTitle": "अद्याप साठा नाही",
   "stock.emptyText": "आवाजाने साठा जोडा, जसे \"कणीक 10 किलो आले\".",

@@ -11,6 +11,8 @@ INTENT_KEYWORDS: dict[str, list[str]] = {
         # "Ramesh got 2 biscuits" / "Ramesh ne 2 biscuit gote" -> goods on credit
         "got", "get", "lo", "gote", "ghetla", "gheun", "घेतला", "घेतली",
         "ले गया", "ले liya",
+        # "Ramesh bought 2 units of milk" -> goods on credit
+        "bought", "buy", "purchased",
     ],
     "repayment": [
         "wapas", "vapas", "واپس", "वापस", "wapasi", "wapsi",
@@ -35,6 +37,8 @@ INTENT_KEYWORDS: dict[str, list[str]] = {
         "bhar", "bhara", "replenish",
         "kharida", "kharidi", "kharidya", "purchase", "kharid", "liya", "lene",
         "आला", "आली", "आले", "मिळाला", "खरेदी", "आणला", "आणली", "आणले",
+        # "3 units of maida are present", "I have milk of 3"
+        "present", "currently", "in stock", "inventory", "add", "have", "has",
     ],
     "stock_out": [
         "becha", "bechi", "bece",
@@ -42,6 +46,8 @@ INTENT_KEYWORDS: dict[str, list[str]] = {
         "gaya", "gayi", "gaye",
         "stock out", "out", "nikla", "nikali",
         "diya",
+        # "I took 2 milk packets", "took the milk for 300"
+        "took", "take", "taken", "consume", "used",
     ],
     "query_balance": [
         "kitna", "kitne", "कितना", "कितने", "किती", "कितना आहे", "कितने आहे",

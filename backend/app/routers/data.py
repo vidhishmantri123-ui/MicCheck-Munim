@@ -85,6 +85,14 @@ def list_stock(q: str = Query(default="", alias="q")) -> StockResponse:
                 "SELECT id, name, normalized_name, quantity, unit, low_threshold FROM items"
             ).fetchall()
         ]
+        # Latest known per-unit cost per item (rupees) from stock-in movements.
+        price_by_item: dict[int, float] = {}
+        for r in conn.execute(
+            "SELECT item_id, cost_paise, delta FROM stock_movements "
+            "WHERE cost_paise IS NOT NULL AND delta > 0 ORDER BY id DESC"
+        ).fetchall():
+            if r["item_id"] not in price_by_item:
+                price_by_item[r["item_id"]] = (r["cost_paise"] / r["delta"]) / 100.0
 
     if q:
         from app.services.phonetic import combined_score
@@ -104,6 +112,7 @@ def list_stock(q: str = Query(default="", alias="q")) -> StockResponse:
             unit=it["unit"],
             low_threshold=it["low_threshold"],
             is_low=is_low,
+            price=price_by_item.get(it["id"]),
         ))
 
     # Sort: low items first, then alphabetical

@@ -179,7 +179,7 @@ export function SettingsDialog({ open, onClose }: SettingsDialogProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-ink/40 p-0 md:p-4"
+      className="fixed inset-0 z-50 flex items-stretch justify-end md:items-center md:justify-center bg-ink/40 md:p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -190,7 +190,8 @@ export function SettingsDialog({ open, onClose }: SettingsDialogProps) {
         aria-modal="true"
         aria-label={t('settings.title')}
         tabIndex={-1}
-        className="w-full md:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl md:rounded-3xl bg-white shadow-xl p-5 pb-8 animate-[slideUp_0.2s_ease-out] focus:outline-none"
+        className="w-full max-w-sm md:max-w-md h-full md:h-auto max-h-full md:max-h-[90vh] overflow-y-auto bg-white shadow-xl p-5 pb-8 md:rounded-3xl animate-[slideUp_0.2s_ease-out] focus:outline-none"
+        style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">

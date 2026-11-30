@@ -67,3 +67,70 @@ def test_marathi_summary():
     for text in ("आजचा ही show", "आजचा हिशोब दाखवा"):
         r = parse(text=text, db_customers=CUSTOMERS, db_items=ITEMS)
         assert r.intent == "query_summary", text
+
+
+def test_bought_with_total_qty_and_unit_cost():
+    r = parse(
+        text="Ramesh bought 50 worth of 2 units of milk, which is 20 each",
+        db_customers=CUSTOMERS,
+        db_items=ITEMS,
+    )
+    assert r.intent == "udhaar"
+    assert r.params.customer.name == "Ramesh"
+    assert r.params.amount == 50
+    assert r.params.quantity == 2
+    assert r.params.unit_cost == 20
+    assert r.params.items and r.params.items[0]["quantity"] == 2
+
+
+def test_bought_no_customer_is_stock_out():
+    r = parse(text="2 units of maida were bought", db_customers=CUSTOMERS, db_items=ITEMS)
+    assert r.intent == "stock_out"
+    assert r.params.quantity == 2
+    assert r.params.item.name == "Maida"
+
+
+ITEMS2 = [
+    {"id": 1, "name": "Doodh", "normalized_name": "doodh", "unit": "l", "price": 25.0},
+    {"id": 2, "name": "Maida", "normalized_name": "maida", "unit": "kg", "price": 40.0},
+]
+
+
+def test_present_is_stock_in():
+    r = parse(text="3 units of maida are present currently in the stock",
+              db_customers=CUSTOMERS, db_items=ITEMS2)
+    assert r.intent == "stock_in"
+    assert r.params.quantity == 3
+    assert r.params.item.name == "Maida"
+
+
+def test_have_milk_is_stock_in():
+    r = parse(text="I have milk of 3", db_customers=CUSTOMERS, db_items=ITEMS2)
+    assert r.intent == "stock_in"
+    assert r.params.quantity == 3
+
+
+def test_took_money_converts_to_quantity():
+    r = parse(text="I took the milk for 300", db_customers=CUSTOMERS, db_items=ITEMS2)
+    assert r.intent == "stock_out"
+    assert r.params.quantity == 12  # 300 / 25 per litre
+
+
+def test_add_inventory_asks_for_item():
+    r = parse(text="I want to add inventory", db_customers=CUSTOMERS, db_items=ITEMS2)
+    assert r.intent == "stock_in"
+    assert r.params.item is None
+    assert "item" in r.missing
+
+
+def test_first_person_multi_item_purchase():
+    r = parse(
+        text="I bought products worth 300, which includes two milk packets and one oil",
+        db_customers=CUSTOMERS,
+        db_items=ITEMS2,
+    )
+    assert r.intent == "stock_in"
+    assert r.params.cost == 300
+    assert r.params.items is not None and len(r.params.items) == 2
+    names = {line["item"] for line in r.params.items}
+    assert names == {"Doodh", "Tel"}

@@ -31,6 +31,7 @@ export interface ItemRow {
   unit: string;
   low_threshold: number;
   is_low: boolean;
+  price?: number | null;
 }
 export interface StockResponse {
   items: ItemRow[];

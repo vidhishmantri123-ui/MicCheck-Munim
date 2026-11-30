@@ -21,7 +21,8 @@ STOPWORDS: frozenset[str] = frozenset({
     # Query filler that must never leak into a customer name
     # ("How much money is he yet to be paid?" -> no bogus name).
     "much", "money", "yet", "owe", "owed", "due", "dues", "balance",
-    "please", "kindly", "about",
+    "please", "kindly", "about", "which", "worth", "each", "per", "total",
+    "want", "wanna", "need", "like", "would", "some",
     # Marathi
     "che", "chi", "cha", "la", "na", "ani", "va",
     "ahe", "aahe", "hote", "hota",

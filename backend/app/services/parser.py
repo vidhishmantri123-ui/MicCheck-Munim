@@ -195,6 +195,24 @@ def _extract_item_lines(tokens: list[str]) -> list[dict]:
     return lines
 
 
+def _apply_credit_fallback(r: ParseResponse) -> ParseResponse:
+    """
+    A credit with no money mentioned is not udhaar ("Kiran bought 2 milk and
+    1 maida") -> just move the stock. Applied after segments are merged so
+    multi-item credit lines stay attached.
+    """
+    if (
+        r.intent == "udhaar"
+        and r.params.amount is None
+        and (r.params.item is not None or r.params.items)
+    ):
+        r.intent = "stock_out"
+        r.missing = [m for m in r.missing if m != "customer"]
+        r.needs_confirmation = True
+        r.confirm = _build_confirm("stock_out", r.params) if not r.missing else None
+    return r
+
+
 def _entity_signals(
     remaining: list[str], unit: str, amount: int | None
 ) -> tuple[bool, bool, bool]:
@@ -343,7 +361,7 @@ def parse(
 
     segments = _split_segments(tokens)
     if len(segments) <= 1:
-        return _parse_single(text, db_customers, db_items)
+        return _apply_credit_fallback(_parse_single(text, db_customers, db_items))
 
     actions = [
         _parse_single(" ".join(seg), db_customers, db_items)
@@ -351,8 +369,9 @@ def parse(
         if seg
     ]
     if not actions:
-        return _parse_single(text, db_customers, db_items)
+        return _apply_credit_fallback(_parse_single(text, db_customers, db_items))
     actions = _attach_credit_items(actions, segments, db_items)
+    actions = [_apply_credit_fallback(a) for a in actions]
     # Top-level mirrors the first action but must not contain itself.
     primary = actions[0].model_copy()
     primary.actions = actions
@@ -631,11 +650,6 @@ def _parse_single(
             # If no match, query_stock without item = "what's low?"
 
     # --- Stage 5: build response ---
-    # "2 units of maida were bought" (no person) is a stock-out, not credit.
-    if intent == "udhaar" and params.item is not None and not params.customer:
-        intent = "stock_out"
-        missing = [m for m in missing if m != "customer"]
-
     needs_confirmation = intent in ACTION_INTENTS
     confirm = _build_confirm(intent, params) if needs_confirmation and not missing else None
 

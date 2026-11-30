@@ -20,25 +20,24 @@ ITEMS = [
 ]
 
 
-def test_got_items_is_udhaar_with_quantity():
+def test_got_items_is_stock_out_with_quantity():
+    # No money mentioned -> not credit; just reduce stock.
     r = parse(text="Ramesh got 2 biscuits", db_customers=CUSTOMERS, db_items=ITEMS)
-    assert r.intent == "udhaar"
-    assert r.params.customer.name == "Ramesh"
+    assert r.intent == "stock_out"
     assert r.params.quantity == 2
     assert r.params.items and r.params.items[0]["item"] == "Biscuit"
-    # No rupee amount: the number was a quantity, not money.
     assert r.params.amount is None
 
 
 def test_got_items_hinglish():
     r = parse(text="Ramesh ne 2 biscuit gote", db_customers=CUSTOMERS, db_items=ITEMS)
-    assert r.intent == "udhaar"
+    assert r.intent == "stock_out"
     assert r.params.quantity == 2
 
 
 def test_person_item_qty_fallback():
     r = parse(text="Ramesh ko 2 biscuit", db_customers=CUSTOMERS, db_items=ITEMS)
-    assert r.intent == "udhaar"
+    assert r.intent == "stock_out"
 
 
 def test_repayment_no_bogus_customer():
@@ -134,3 +133,12 @@ def test_first_person_multi_item_purchase():
     assert r.params.items is not None and len(r.params.items) == 2
     names = {line["item"] for line in r.params.items}
     assert names == {"Doodh", "Tel"}
+
+
+def test_person_bought_no_money_is_stock_out():
+    r = parse(text="Kiran bought 2 milk and 1 maida",
+              db_customers=CUSTOMERS, db_items=ITEMS2)
+    assert r.intent == "stock_out"
+    assert r.params.items is not None and len(r.params.items) == 2
+    names = {line["item"] for line in r.params.items}
+    assert names == {"Doodh", "Maida"}

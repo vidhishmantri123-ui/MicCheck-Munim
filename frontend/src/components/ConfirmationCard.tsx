@@ -116,9 +116,9 @@ export function ConfirmationCard() {
           type="button"
           onClick={confirmNo}
           disabled={busy}
-          className="min-h-[48px] min-w-0 inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white text-ink font-semibold hover:bg-slate-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="flex min-h-[48px] w-full sm:flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-3 text-ink font-semibold hover:bg-slate-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
-          <X size={18} aria-hidden="true" />
+          <X size={18} className="shrink-0" aria-hidden="true" />
           {t('confirm.no')}
         </button>
         <button
@@ -126,12 +126,12 @@ export function ConfirmationCard() {
           onClick={handleYes}
           disabled={busy}
           aria-busy={busy}
-          className="min-h-[48px] min-w-0 inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-white font-semibold hover:bg-primary-dark disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="flex min-h-[48px] w-full sm:flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-3 text-white font-semibold hover:bg-primary-dark disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {busy ? (
-            <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+            <Loader2 size={18} className="shrink-0 animate-spin" aria-hidden="true" />
           ) : (
-            <Check size={18} aria-hidden="true" />
+            <Check size={18} className="shrink-0" aria-hidden="true" />
           )}
           {t('confirm.yes')}
         </button>

@@ -264,8 +264,8 @@ def _unit_price(item_name: str, db_items: list[dict]) -> float | None:
             if p:
                 return float(p)
     return get_default_price(item_name)
-# Tokens that mark a per-unit price when following the number.
-_UNIT_PRICE_CUES = {"per", "प्रति"}
+# Tokens that mark a per-unit price when adjacent to the number.
+_UNIT_PRICE_CUES = {"per", "प्रति", "each", "cost", "costs", "की", "का"}
 
 
 def _is_number_token(tok: str) -> bool:

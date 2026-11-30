@@ -173,3 +173,12 @@ def test_new_customer_is_weak_for_ai():
     r = parse(text="Kiran ka kitna baki hai", db_customers=[], db_items=ITEMS)
     assert r.intent == "query_balance"
     assert _is_weak(r, "Kiran ka kitna baki hai") is True
+
+
+def test_each_cost_is_unit_price():
+    r = parse(text="I bought 5 bottles which each cost 10",
+              db_customers=[], db_items=[])
+    assert r.intent == "stock_in"
+    assert r.params.quantity == 5
+    assert r.params.unit_cost == 10
+    assert r.params.cost == 50
